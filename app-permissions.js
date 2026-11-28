@@ -27,6 +27,10 @@ function permEnsureStyle() {
     '.perm-table .perm-grouprow td{background:var(--bg);font-weight:700;font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--text-secondary)}' +
     '.perm-locked{color:var(--text-muted);background:var(--bg)}' +
     '.perm-qb{margin-left:10px;font-size:12px;white-space:nowrap}' +
+    // v5.25.1: the global rule input,select{width:100%;padding:10px 12px} stretched the checkboxes and select; scope them back.
+    '.perm-table select{width:auto;min-width:110px}' +
+    '.perm-qb{display:inline-flex;align-items:center;gap:4px}' +
+    '.perm-qb input[type=checkbox],.perm-note input[type=checkbox]{width:auto;padding:0;margin:0;vertical-align:middle}' +
     '.perm-gridwrap{overflow-x:auto;border:1px solid var(--border);border-radius:var(--radius)}' +
     '.perm-grid{border-collapse:separate;border-spacing:0;font-size:12px}' +
     '.perm-grid th,.perm-grid td{border-bottom:1px solid var(--border);border-right:1px solid var(--border);padding:5px 6px;text-align:center;min-width:74px;background:var(--surface)}' +

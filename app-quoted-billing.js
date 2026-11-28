@@ -943,7 +943,9 @@ function qbDraftRender() {
   var n = d.rows.length;
   var inp = 'font-size:13px;padding:5px 7px;border:1px solid var(--border);border-radius:var(--radius-sm);box-sizing:border-box;width:100%';
   var out = '<div style="' + box + '"><div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px">'
-    + '<div style="font-size:13px;font-weight:700">Billing milestones</div><div id="qb-d-totals" style="font-size:12px;color:var(--text-muted)"></div></div>'
+    // v5.25.1: + Add milestone moved above the list, next to the heading (was below the table). Old header and button lines kept below.
+    // + '<div style="font-size:13px;font-weight:700">Billing milestones</div><div id="qb-d-totals" style="font-size:12px;color:var(--text-muted)"></div></div>'
+    + '<div style="display:flex;align-items:center;gap:10px"><div style="font-size:13px;font-weight:700">Billing milestones</div>' + '<button type="button" onclick="qbDraftAdd()" style="font-size:12px;padding:5px 12px;border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--surface);cursor:pointer;font-weight:600">+ Add milestone</button>' + '</div><div id="qb-d-totals" style="font-size:12px;color:var(--text-muted)"></div></div>'
     + '<div style="font-size:11px;color:var(--text-muted);margin-bottom:8px">The description is both the milestone name and the line that prints on the invoice, with the amount; each row becomes its own invoice. The last row is locked to whatever is left of the quote. Nothing saves until you press Save on this form.</div>'
     + '<table style="width:100%;border-collapse:collapse;font-size:13px"><thead><tr style="text-align:left;font-size:11px;color:var(--text-muted);text-transform:uppercase">'
     + '<th style="padding:3px 4px;width:24px">#</th><th style="padding:3px 4px">Milestone &amp; invoice line description</th><th style="padding:3px 4px">Trigger</th><th style="padding:3px 4px;width:210px">Amount</th><th style="padding:3px 4px;width:130px">Due</th><th style="width:70px"></th></tr></thead><tbody>';
@@ -974,7 +976,8 @@ function qbDraftRender() {
       + '<td style="' + cell + ';text-align:right">' + (isFin ? '' : '<button type="button" onclick="qbDraftDel(' + i + ')" title="Remove this milestone" style="font-size:12px;padding:3px 8px;border:1px solid #c0392b;color:#c0392b;background:none;border-radius:var(--radius-sm);cursor:pointer">Remove</button>') + '</td></tr>';
   });
   out += '</tbody></table><div id="qb-d-err" style="font-size:12px;color:#c0392b;font-weight:600;margin-top:6px;min-height:16px"></div>'
-    + '<div style="margin-top:6px"><button type="button" onclick="qbDraftAdd()" style="font-size:12px;padding:5px 12px;border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--surface);cursor:pointer;font-weight:600">+ Add milestone</button></div></div>';
+    // + '<div style="margin-top:6px"><button type="button" onclick="qbDraftAdd()" style="font-size:12px;padding:5px 12px;border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--surface);cursor:pointer;font-weight:600">+ Add milestone</button></div></div>'; — moved above, v5.25.1
+    + '</div>';
   wrap.innerHTML = out;
   qbDraftRefresh();
 }

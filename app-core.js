@@ -1,6 +1,6 @@
 // SHORT TERM DWO — app-core.js (clean - no nested template literals)
 
-const APP_VERSION = '5.25';
+const APP_VERSION = '5.25.1';
 
 const SUPABASE_URL = 'https://yrupnxlxgubfsjmptgxm.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_is9jKWo4fgjmWc4yvLuiFA_sfghUrrH';
@@ -1414,7 +1414,10 @@ function renderWODetailDesktop(wo, activeH, activeL, activeQ, hoursVal, partsTot
   out += '<span class="dt-section-meta">'+activeL.length+' entr'+(activeL.length===1?'y':'ies')+' &middot; $'+partsTotal.toFixed(2)+' sell</span>';
   if (!isLocked) out += '<button class="dt-add-btn" onclick="dtAddPartsRow()">+ Add</button>';
   out += '</div>';
+  /* MOVED TO app-desktop-parts.js (dtPartsHeaderHtml) — v5.25.1 — 2026-11-28
   out += '<div class="dt-col-hdr dt-parts-grid"><span>Date</span><span>QBO Item</span><span>Description</span><span>Qty</span><span style="text-align:right">Cost</span><span style="text-align:right">Margin</span><span style="text-align:right">Sell</span><span></span></div>';
+  */
+  out += dtPartsHeaderHtml();
   out += '<div id="dt-parts-rows">';
   activeL.forEach(function(e) {
     out += dtPartsReadRow(e);
@@ -1479,6 +1482,8 @@ function buildDescriptor(wo, invoiceNum, description) {
   return parts.join(' - ');
 }
 
+/* MOVED TO app-desktop-parts.js — v5.25.1 — 2026-11-28 */
+/*
 function dtPartsReadRow(e) {
   var qboName = (e.qbo_items && e.qbo_items.name) || '';
   var locked = AppState.currentWO && ((typeof invWoLockedForMe==='function') ? invWoLockedForMe(AppState.currentWO) : isProcessedStatus(AppState.currentWO.status));
@@ -1493,6 +1498,7 @@ function dtPartsReadRow(e) {
     + (locked?'<span></span>':'<button class="dt-del-btn" onclick="event.stopPropagation();dtSoftDelete(\'line_items\',\''+e.id+'\')">×</button>')
     + '</div>';
 }
+*/
 
 function dtHoursEditRow(e, isNew) {
   var id = e ? e.id : '';
@@ -1523,6 +1529,8 @@ function dtHoursEditRow(e, isNew) {
 }
 
 
+/* MOVED TO app-desktop-parts.js — v5.25.1 — 2026-11-28 */
+/*
 function dtPartsEditRow(e, isNew) {
   var id = e ? e.id : '';
   var defDate = e ? (e.transaction_date||'').split('T')[0] : todayStr();
@@ -1549,6 +1557,7 @@ function dtPartsEditRow(e, isNew) {
     + '<button class="dt-del-btn" tabindex="-1" onclick="dtCancelEditRow(this)">×</button>'
     + '</div>';
 }
+*/
 
 function initWODetailSpreadsheet(wo) {
   // Wire up tab-to-save on last field of edit rows
@@ -1563,7 +1572,9 @@ function dtWireTabSave(row, wo) {
   // For parts rows, wire to margin (last editable field)
   var lastInput;
   if (type === 'parts') {
-    lastInput = row.querySelector('[name="margin"]');
+    // v5.25.1: last editable parts field is now Billable (was margin; margin line kept below)
+    lastInput = row.querySelector('[name="billable"]');
+    /* lastInput = row.querySelector('[name="margin"]'); — v5.25.1 */
   }
   if (!lastInput) {
     var inputs = row.querySelectorAll('.dt-input:not([readonly]):not([type="hidden"])');
@@ -1800,6 +1811,8 @@ function dtSaveHoursRow(row, wo, eid, isNew, addNext, showPrompt) {
   });
 }
 
+/* MOVED TO app-desktop-parts.js — v5.25.1 — 2026-11-28 */
+/*
 function dtSavePartsRow(row, wo, eid, isNew, addNext, showPrompt) {
   var get = function(n){ var el=row.querySelector('[name="'+n+'"]'); return el?el.value:''; };
   var date = get('transaction_date');
@@ -1850,6 +1863,8 @@ function dtSavePartsRow(row, wo, eid, isNew, addNext, showPrompt) {
     } else { showToast('Error saving'); }
   });
 }
+*/
+
 function dtFlashSaving(row) {
   row.style.background = 'var(--bg,#f0f0f0)';
 }
@@ -1916,6 +1931,8 @@ function dtHoursDeletedRow(e) {
     + '</div>';
 }
 
+/* MOVED TO app-desktop-parts.js — v5.25.1 — 2026-11-28 */
+/*
 function dtPartsDeletedRow(e) {
   var qboName = (e.qbo_items && e.qbo_items.name) || '';
   var s = 'color:var(--text-muted);text-decoration:line-through';
@@ -1930,6 +1947,7 @@ function dtPartsDeletedRow(e) {
     + '<button class="dt-del-btn" style="color:var(--header-bg);font-weight:700" onclick="event.stopPropagation();dtUndoDelete(\'line_items\',\''+e.id+'\')" title="Undo delete">&#8634;</button>'
     + '</div>';
 }
+*/
 
 function dtRefreshSectionMeta(type) {
   var wo = AppState.currentWO;
