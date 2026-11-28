@@ -1,6 +1,6 @@
 // SHORT TERM DWO — app-core.js (clean - no nested template literals)
 
-const APP_VERSION = '5.24';
+const APP_VERSION = '5.25';
 
 const SUPABASE_URL = 'https://yrupnxlxgubfsjmptgxm.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_is9jKWo4fgjmWc4yvLuiFA_sfghUrrH';
@@ -5257,6 +5257,9 @@ function renderSettings(containerId) {
   var defaultTechId = localStorage.getItem('dwo_default_tech') || '';
   var tabs = [{id:'general',label:'General'},{id:'workorders',label:'Work Orders'},{id:'billing',label:'Billing'},{id:'locations',label:'Sites'},{id:'gps',label:'GPS'},{id:'data',label:'Data'},{id:'system',label:'System'}];
   if (AppState.userRole === 'admin') tabs.push({id:'alerts',label:'Alerts'}, {id:'audit',label:'Audit Log'});
+  var showPermTab = (AppState.userRole === 'admin' && typeof permTabVisible === 'function' && permTabVisible()); /* v5.25: Permissions tab, admin + desktop only (app-permissions.js) */
+  if (showPermTab) tabs.push({id:'permissions',label:'Permissions'});
+  if (activeTab === 'permissions' && !showPermTab) activeTab = 'general'; /* v5.25: stored tab not available here (phone or non-admin) */
   var html = '<div class="settings-tab-bar">';
   tabs.forEach(function(t){ html += '<div class="settings-tab'+(t.id===activeTab?' active':'')+'" onclick="switchSettingsTab(\''+t.id+'\')">'+t.label+'</div>'; });
   html += '</div>';
@@ -5560,9 +5563,15 @@ function renderSettings(containerId) {
     html += (typeof renderAuditLogTab === 'function') ? renderAuditLogTab() : '';
     html += '</div>';
   }
+  if (showPermTab && typeof renderPermissionsTab === 'function') { /* v5.25 */
+    html += '<div class="settings-tab-content'+(activeTab==='permissions'?' active':'')+'" id="stab-permissions">';
+    html += renderPermissionsTab();
+    html += '</div>';
+  }
 
   el.innerHTML = html;
   if (activeTab === 'audit' && typeof initAuditLogTab === 'function') initAuditLogTab();
+  if (activeTab === 'permissions' && typeof initPermissionsTab === 'function') initPermissionsTab(); /* v5.25 */
 }
 
 function switchSettingsTab(tabId) {
@@ -5574,6 +5583,7 @@ function switchSettingsTab(tabId) {
     c.classList.toggle('active', c.id==='stab-'+tabId);
   });
   if (tabId === 'audit' && typeof initAuditLogTab === 'function') initAuditLogTab();
+  if (tabId === 'permissions' && typeof initPermissionsTab === 'function') initPermissionsTab(); /* v5.25 */
 }
 
 function saveNewQBOItem() {

@@ -227,9 +227,11 @@ var AUDIT_MODULES = [
   ['wo_statuses', 'WO Statuses'], ['settings', 'Settings'], ['contact_role_types', 'Contact Role Types'],
   ['bug_reports', 'Bug Reports'], ['bug_report_statuses', 'Bug Report Statuses'],
   ['dispatch_assignments', 'Dispatch Assignments'], ['profiles', 'Users'], ['alerts', 'Alerts'],
+  ['template_permissions', 'Permissions (templates)'], ['user_permissions', 'Permissions (users)'], /* v5.25 */
 ];
 var AUDIT_ACTIONS = [
   ['', 'All actions'], ['create', 'Create'], ['update', 'Update'], ['deactivate', 'Deactivate'], ['reactivate', 'Reactivate'],
+  ['delete', 'Delete'], /* v5.25: removed permission overrides (not in the spec; see CHANGELOG) */
   ['email_change', 'Email change'], ['reset_password', 'Password reset'], ['tid_change', 'Tracker ID change'],
   ['tid_change_by_user', 'Tracker ID change (self)'], ['status_change', 'Status change'],
 ];
