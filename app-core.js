@@ -1,6 +1,6 @@
 // SHORT TERM DWO — app-core.js (clean - no nested template literals)
 
-const APP_VERSION = '5.25.2';
+const APP_VERSION = '5.25.3';
 
 const SUPABASE_URL = 'https://yrupnxlxgubfsjmptgxm.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_is9jKWo4fgjmWc4yvLuiFA_sfghUrrH';
@@ -4415,11 +4415,19 @@ function deactivateStatus(id) {
   });
 }
 
+// v5.25.3: Settings is rendered twice (settings-body-mobile and settings-body-desktop) with the same element ids,
+// so getElementById can return the hidden copy. Return the visible element with this id, else the first, else null.
+function settingsEl(id) {
+  var all = document.querySelectorAll('[id="' + id + '"]');
+  for (var i = 0; i < all.length; i++) { if (all[i].offsetParent !== null) return all[i]; }
+  return all[0] || null;
+}
+
 function saveNewStatus() {
-  var num = parseInt(document.getElementById('new-status-num').value);
-  var name = (document.getElementById('new-status-name').value||'').trim();
-  var cat = document.getElementById('new-status-cat').value;
-  var color = document.getElementById('new-status-color').value;
+  var num = parseInt(settingsEl('new-status-num').value);
+  var name = (settingsEl('new-status-name').value||'').trim();
+  var cat = settingsEl('new-status-cat').value;
+  var color = settingsEl('new-status-color').value;
   if (!num || !name) { showToast('Number and name required'); return; }
   // Auto-generate system_key — prefix with status_ if starts with digit
   var skey = name.toLowerCase().replace(/[^a-z0-9]+/g,'_').replace(/^_|_$/g,'');
@@ -4436,8 +4444,8 @@ function saveNewStatus() {
 }
 
 function saveNewHoursType() {
-  var name = (document.getElementById('new-ht-name')||{}).value||'';
-  var zed = (document.getElementById('new-ht-zed')||{}).value||'';
+  var name = (settingsEl('new-ht-name')||{}).value||'';
+  var zed = (settingsEl('new-ht-zed')||{}).value||'';
   if (!name.trim()) { showToast('Name is required'); return; }
   var rateKey = 'rate_' + name.trim().toLowerCase().replace(/[^a-z0-9]/g,'_');
   sb.post('hours_types', {
@@ -4577,8 +4585,8 @@ function deactivateTech(id, name) {
 }
 
 function addNewTech() {
-  var name = (document.getElementById('new-tech-name').value||'').trim();
-  var color = document.getElementById('new-tech-color').value;
+  var name = (settingsEl('new-tech-name').value||'').trim();
+  var color = settingsEl('new-tech-color').value;
   if (!name) { showToast('Name required'); return; }
   sb.post('technicians', {name: name, color: color, active: true}).then(function(r) {
     if (r.ok && r.data && r.data.length) {
@@ -5606,13 +5614,13 @@ function switchSettingsTab(tabId) {
 }
 
 function saveNewQBOItem() {
-  var name=document.getElementById('new-qbo-name').value.trim();
-  var zed=document.getElementById('new-qbo-zed').value.trim();
+  var name=settingsEl('new-qbo-name').value.trim();
+  var zed=settingsEl('new-qbo-zed').value.trim();
   if(!name||!zed){showToast('Name and Zed Axis name are required');return;}
   if(AppState.qboItems.find(function(q){return q.name===name;})){showToast('Item already exists');return;}
   sb.post('qbo_items',{name:name,zed_axis_name:zed,active:true,created_by:AppState.userEmail,modified_by:AppState.userEmail})
   .then(function(r){
-    if(r.ok&&r.data&&r.data.length){AppState.qboItems=AppState.qboItems.concat(r.data);AppState.qboItems.sort(function(a,b){return a.name.localeCompare(b.name);});document.getElementById('new-qbo-name').value='';document.getElementById('new-qbo-zed').value='';renderSettings('settings-body-desktop');showToast('QBO item added');}
+    if(r.ok&&r.data&&r.data.length){AppState.qboItems=AppState.qboItems.concat(r.data);AppState.qboItems.sort(function(a,b){return a.name.localeCompare(b.name);});settingsEl('new-qbo-name').value='';settingsEl('new-qbo-zed').value='';renderSettings('settings-body-desktop');showToast('QBO item added');}
     else showToast('Error saving');
   });
 }
@@ -5989,7 +5997,7 @@ function deactivateContactRoleType(id, name) {
   });
 }
 function addContactRoleType() {
-  var name=(document.getElementById('new-role-type-name')||{}).value||'';
+  var name=(settingsEl('new-role-type-name')||{}).value||'';
   if(!name.trim()){showToast('Name required');return;}
   var sortOrder=AppState.contactRoleTypes.length+1;
   sb.post('contact_role_types',{name:name.trim(),sort_order:sortOrder,active:true}).then(function(r){
@@ -6285,8 +6293,8 @@ function deactivateBugReportStatus(id, name) {
   });
 }
 function addBugReportStatus() {
-  var inp = document.getElementById('new-br-status-name');
-  var col = document.getElementById('new-br-status-color');
+  var inp = settingsEl('new-br-status-name');
+  var col = settingsEl('new-br-status-color');
   var name = inp ? inp.value.trim() : '';
   if(!name){ showToast('Enter a status name'); return; }
   var maxSort = (AppState.bugReportStatuses||[]).reduce(function(m,s){ return Math.max(m,s.sort_order||0); }, 0);

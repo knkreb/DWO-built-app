@@ -309,3 +309,12 @@ Spec: `docs/specs/v5.25.2-small-fixes.md`. Built 2026-12-10 on Kevin's "okay to 
 - **Deviation from the spec (for Kevin):** A kept the guard in `dtPartsRecalc` that stops a Service row with no Cost from recalculating Sell to 0 when Qty or Margin changes (the spec said to remove it). With Cost now visible, a Service line with a Cost recalculates as specified; the guard only protects a typed Sell on a no-cost Service line. Spec QC (Cost 25, Margin 50%, Qty 2 = Sell 100.00) is unaffected.
 - **Versions:** `APP_VERSION` '5.25.2'. Cache busters: app-core.js v172, app-desktop-parts.js v2, field-travel-log.js v137, app-quoted-billing.js v7, app-reports.js v114, app-filters.js v106, new app-wo-pipeline.js v1.
 - **New modules and users rule:** no new module or screen, so no permissions rows needed.
+
+## v5.25.3 — Settings "add" boxes read the visible copy
+Spec: `docs/specs/v5.25.3-settings-add-forms.md`. Built 2026-12-10 on Kevin's "okay to build", after his v5.25.2 browser check found adding a status still failed with "Number and name required".
+- **Previous version for rollback:** v5.25.2 (main at ac7267b). No database change.
+- **Cause:** Settings renders into both `settings-body-mobile` and `settings-body-desktop` with the same ids; `getElementById` returned the hidden mobile copy, which is empty.
+- **Fix (`app-core.js`):** new `settingsEl(id)` returns the visible element with that id (else the first, else null). Used in `saveNewStatus`, `saveNewHoursType`, `addNewTech`, `saveNewQBOItem` (including the clear after save), `addContactRoleType` and `addBugReportStatus`. Nothing else changed.
+- **Checked:** insert policies for wo_statuses (v5.25.2), hours_types, technicians, qbo_items (admin) and contact_role_types, bug_report_statuses (any logged-in user) all allow the add.
+- **Versions:** `APP_VERSION` '5.25.3'. Cache buster: app-core.js v173.
+- **New modules and users rule:** no new module or screen.
