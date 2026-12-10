@@ -1,6 +1,6 @@
 // SHORT TERM DWO — app-core.js (clean - no nested template literals)
 
-const APP_VERSION = '5.25.1';
+const APP_VERSION = '5.25.2';
 
 const SUPABASE_URL = 'https://yrupnxlxgubfsjmptgxm.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_is9jKWo4fgjmWc4yvLuiFA_sfghUrrH';
@@ -1005,7 +1005,7 @@ function renderWODetail(wo) {
   var partsTotal = activeL.filter(function(e){ return e.transaction_type!=='vendor_credit'; }).reduce(function(s,e){ return s+parseFloat(e.sell_total||0); },0);
   var creditsTotal = activeL.filter(function(e){ return e.transaction_type==='vendor_credit'; }).reduce(function(s,e){ return s+parseFloat(e.sell_total||0); },0);
   var quotedTotal = activeQ.reduce(function(s,e){ return s+parseFloat(e.amount||0); },0);
-  var projected = wo.form_mode==='quoted' ? quotedTotal : (hoursVal+partsTotal-creditsTotal);
+  var projected = woPipelineAmount(wo, AppState.hoursEntries, AppState.lineItems, AppState.quotedLines); /* v5.25.2: pipeline rule (app-wo-pipeline.js) */
   AppState.projectedCache[wo.id] = projected;
 
   var out = '';
@@ -1137,7 +1137,7 @@ function renderWODetail(wo) {
     out += '<div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:4px"><span>Hours</span><span>$'+hoursVal.toFixed(2)+'</span></div>';
     out += '<div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:4px"><span>Parts</span><span>$'+partsTotal.toFixed(2)+'</span></div>';
     if (creditsTotal>0) out += '<div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:4px"><span>Credits</span><span>-$'+creditsTotal.toFixed(2)+'</span></div>';
-    out += '<div style="display:flex;justify-content:space-between;font-size:14px;font-weight:700;border-top:1px solid var(--border);padding-top:6px;margin-top:4px"><span>Total</span><span>$'+projected.toFixed(2)+'</span></div>';
+    out += '<div style="display:flex;justify-content:space-between;font-size:14px;font-weight:700;border-top:1px solid var(--border);padding-top:6px;margin-top:4px"><span>'+woPipelineLabel(wo)+'</span><span>$'+projected.toFixed(2)+'</span></div>';
     out += '</div>';
 
     // Flags at bottom
@@ -1433,7 +1433,7 @@ function renderWODetailDesktop(wo, activeH, activeL, activeQ, hoursVal, partsTot
   out += '<span class="dt-total-item">Hours <strong>$'+hoursVal.toFixed(2)+'</strong></span>';
   out += '<span class="dt-total-item">Parts <strong>$'+partsTotal.toFixed(2)+'</strong></span>';
   if (creditsTotal>0) out += '<span class="dt-total-item">Credits <strong>-$'+creditsTotal.toFixed(2)+'</strong></span>';
-  out += '<span class="dt-total-item dt-total-main">Total <strong>$'+projected.toFixed(2)+'</strong></span>';
+  out += '<span class="dt-total-item dt-total-main">'+woPipelineLabel(wo)+' <strong>$'+projected.toFixed(2)+'</strong></span>';
   out += '</div>';
   // FLAG RIBBON — visual separator between spreadsheet and action buttons
   out += '<div style="background:var(--bg);border:1px solid var(--border);border-radius:var(--radius);padding:8px 14px;margin:8px 0;display:flex;align-items:center;flex-wrap:wrap;gap:8px;min-height:40px">';
@@ -1969,13 +1969,14 @@ function dtRefreshSectionMeta(type) {
     if (phdr) phdr.innerHTML = activeL.length+' entr'+(activeL.length===1?'y':'ies')+' &middot; $'+partsTotal.toFixed(2)+' sell';
   }
   // Update totals bar
-  var projected = wo&&wo.form_mode==='quoted'?0:(hoursVal+partsTotal-creditsTotal);
+  var projected = woPipelineAmount(wo, AppState.hoursEntries, AppState.lineItems, AppState.quotedLines); /* v5.25.2: was 0 for quoted */
+  if (wo) AppState.projectedCache[wo.id] = projected;
   var bar = document.querySelector('.dt-totals-bar');
   if (bar) {
     bar.innerHTML = '<span class="dt-total-item">Hours <strong>$'+hoursVal.toFixed(2)+'</strong></span>'
       +'<span class="dt-total-item">Parts <strong>$'+partsTotal.toFixed(2)+'</strong></span>'
       +(creditsTotal>0?'<span class="dt-total-item">Credits <strong>-$'+creditsTotal.toFixed(2)+'</strong></span>':'')
-      +'<span class="dt-total-item dt-total-main">Total <strong>$'+projected.toFixed(2)+'</strong></span>';
+      +'<span class="dt-total-item dt-total-main">'+woPipelineLabel(wo)+' <strong>$'+projected.toFixed(2)+'</strong></span>';
   }
 }
 

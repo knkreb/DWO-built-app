@@ -160,7 +160,7 @@ function generateAndSendReport() {
   var proceed = function() {
     Promise.all([
       sb.get('hours_entries', '?work_order_id=eq.'+wo.id+'&active=eq.true&billable=eq.true&select=*,technicians(name),hours_types(name,internal_rate_key)&order=entry_date.asc'),
-      sb.get('line_items',   '?work_order_id=eq.'+wo.id+'&active=eq.true&transaction_type=neq.vendor_credit&select=*,vendors(name),qbo_items(name)&order=transaction_date.asc')
+      sb.get('line_items',   '?work_order_id=eq.'+wo.id+'&active=eq.true&transaction_type=neq.vendor_credit&select=*,qbo_items(name)&order=transaction_date.asc')
     ]).then(function(res) {
       var hours = res[0].ok ? (res[0].data||[]) : [];
       var parts = res[1].ok ? (res[1].data||[]) : [];
@@ -283,14 +283,14 @@ function _buildReportHTML(wo, hours, parts, type, toAddrs) {
 
     // Materials
     out += '<div class="sec">Materials &amp; Services</div>';
-    out += '<table><thead><tr><th>Date</th><th>Description</th><th>Vendor</th><th class="tr">Qty</th><th class="tr">Each</th><th class="tr">Total</th></tr></thead><tbody>';
+    out += '<table><thead><tr><th>Date</th><th>Description</th><th>Invoice #</th><th class="tr">Qty</th><th class="tr">Each</th><th class="tr">Total</th></tr></thead><tbody>';
     var matTotal = 0;
     parts.forEach(function(e) {
       var se = parseFloat(e.sell_each||0);
       var st = parseFloat(e.sell_total||0);
       matTotal += st;
       out += '<tr><td>'+fD(e.transaction_date)+'</td><td>'+escHtml(e.description||'')+'</td>'
-        +'<td>'+escHtml((e.vendors&&e.vendors.name)||'—')+'</td>'
+        +'<td>'+escHtml(e.invoice_number||'—')+'</td>' /* v5.25.2: Invoice # replaces Vendor on customer reports */
         +'<td class="tr">'+parseFloat(e.qty||1).toFixed(0)+'</td>'
         +'<td class="tr">'+(se>0?'$'+se.toFixed(2):'—')+'</td>'
         +'<td class="tr">'+(st>0?'$'+st.toFixed(2):'—')+'</td></tr>';
@@ -327,9 +327,9 @@ function _buildReportHTML(wo, hours, parts, type, toAddrs) {
     var matItems = parts.filter(function(e){return e.transaction_type!=='service';});
     if (matItems.length) {
       out += '<div class="sec">Materials Used</div>';
-      out += '<table><thead><tr><th>Description</th><th>Vendor</th><th class="tr">Qty</th></tr></thead><tbody>';
+      out += '<table><thead><tr><th>Description</th><th>Invoice #</th><th class="tr">Qty</th></tr></thead><tbody>';
       matItems.forEach(function(e) {
-        out += '<tr><td>'+escHtml(e.description||'')+'</td><td>'+escHtml((e.vendors&&e.vendors.name)||'—')+'</td><td class="tr">'+parseFloat(e.qty||1).toFixed(0)+'</td></tr>';
+        out += '<tr><td>'+escHtml(e.description||'')+'</td><td>'+escHtml(e.invoice_number||'—')+'</td><td class="tr">'+parseFloat(e.qty||1).toFixed(0)+'</td></tr>';
       });
       out += '</tbody></table>';
     }

@@ -214,9 +214,9 @@ function _ensureProjectedCache() {
   var ids = uncached.map(function(w){ return w.id; });
   var idList = ids.join(',');
   return Promise.all([
-    sb.get('hours_entries',   '?work_order_id=in.('+idList+')&active=eq.true&select=work_order_id,hours,hours_types(internal_rate_key)'),
+    sb.get('hours_entries',   '?work_order_id=in.('+idList+')&active=eq.true&select=work_order_id,hours,billable,hours_types(internal_rate_key)'),
     sb.get('line_items',      '?work_order_id=in.('+idList+')&active=eq.true&select=work_order_id,sell_total,transaction_type'),
-    sb.get('quoted_invoices', '?work_order_id=in.('+idList+')&active=eq.true&select=work_order_id,amount'),
+    sb.get('quoted_invoices', '?work_order_id=in.('+idList+')&active=eq.true&select=work_order_id,amount,status,exported_at,active'),
   ]).then(function(results) {
     var hours  = results[0].ok ? results[0].data||[] : [];
     var parts  = results[1].ok ? results[1].data||[] : [];
@@ -233,7 +233,7 @@ function _ensureProjectedCache() {
       var partsVal   = woP.filter(function(e){ return e.transaction_type!=='vendor_credit'; }).reduce(function(s,e){ return s+parseFloat(e.sell_total||0); },0);
       var creditsVal = woP.filter(function(e){ return e.transaction_type==='vendor_credit'; }).reduce(function(s,e){ return s+parseFloat(e.sell_total||0); },0);
       var quotedVal  = woQ.reduce(function(s,e){ return s+parseFloat(e.amount||0); },0);
-      AppState.projectedCache[wo.id] = wo.form_mode==='quoted' ? quotedVal : (hoursVal+partsVal-creditsVal);
+      AppState.projectedCache[wo.id] = woPipelineAmount(wo, woH, woP, woQ); /* v5.25.2: pipeline rule; was all milestones for quoted and counted non-billable hours */
     });
   });
 }

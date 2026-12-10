@@ -4749,7 +4749,12 @@ function mdrConfirmPastDayClockOut(dayStr, clockInDt, time24, overnight) {
     drTpClose();
     mdrUpsertDayReview(
       { clock_out: dt.toISOString(), clock_out_backdated: true, clock_out_source: 'manual' },
-      function() { showToast('Clock-out saved'); }
+      function() {
+        showToast('Clock-out saved');
+        // v5.25.2: reload the Daily Dashboard behind this screen so the Missing Clock-out banner drops the fixed day
+        // (same pattern as clock-in above). The desktop dashboard already reloads each time its panel opens.
+        if (typeof initMorningBrief === 'function') initMorningBrief();
+      }
     );
   }
   if (!overnight) { save(); return; }

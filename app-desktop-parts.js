@@ -11,7 +11,7 @@
    - Type defaults to Service. Type is a <select> so typing S / V / C picks Service / Vendor Bill / Credit
      without the mouse. No other Type option may start with S, V or C. (Truck Stock is added only when the
      row being edited already is truck_stock, so an edit never changes it; it starts with T.)
-   - Service hides Vendor, Invoice # and Cost, as mobile does. Hidden fields keep their values (visibility,
+   - Service hides Vendor and Invoice # (v5.25.2: Cost stays visible). Hidden fields keep their values (visibility,
      not removal), so editing a Service row never wipes stored data.
    - An edit never changes a field the row does not show: transaction_type and billable are saved from the
      row's own Type and Billable boxes, which start with the stored values. vendor_id / invoice_number are
@@ -117,7 +117,7 @@ function dtPartsEditRow(e, isNew) {
     + '<input class="dt-input" type="text" name="invoice_number" value="'+escHtml(defInvoice)+'" placeholder="Invoice #" tabindex="5" autocomplete="off" style="'+hv+'">'
     + '<input class="dt-input" type="text" name="description" spellcheck="true" autocorrect="on" autocapitalize="sentences" value="'+escHtml(defDesc)+'" placeholder="Description" tabindex="6">'
     + '<input class="dt-input" type="number" name="qty" value="'+defQty+'" min="1" step="1" tabindex="7" style="width:50px" oninput="dtPartsRecalc(this)">'
-    + '<input class="dt-input dt-right" type="number" name="cost" value="'+(defCost||'')+'" min="0" step="0.01" placeholder="0.00" tabindex="8" oninput="dtPartsRecalc(this)" style="'+hv+'">'
+    + '<input class="dt-input dt-right" type="number" name="cost" value="'+(defCost||'')+'" min="0" step="0.01" placeholder="0.00" tabindex="8" oninput="dtPartsRecalc(this)">'
     + '<input class="dt-input dt-right" type="number" name="margin" value="'+defMargin.toFixed(2)+'" min="0" max="1" step="0.01" tabindex="9" oninput="dtPartsRecalc(this)">'
     + '<input class="dt-input dt-right" type="number" name="sell_total" value="'+(defSell||'')+'" min="0" step="0.01" placeholder="0.00" tabindex="10">'
     + '<select class="dt-input" name="billable" tabindex="11"><option value="true"'+(defBill?' selected':'')+'>Yes</option><option value="false"'+(defBill?'':' selected')+'>No</option></select>'
@@ -125,14 +125,15 @@ function dtPartsEditRow(e, isNew) {
     + '</div>';
 }
 
-// Apply the Service rule to a row: Vendor, Invoice # and Cost are hidden (kept in place, values kept).
+// Apply the Service rule to a row: Vendor and Invoice # are hidden (kept in place, values kept).
+// v5.25.2: Cost stays visible on Service rows (fixed-cost services such as nitrogen or coil cleaner).
 function dtPartsApplyServiceRule(row) {
   var t = row.querySelector('[name="transaction_type"]');
   var isSvc = !!t && t.value === 'service';
   var vis = isSvc ? 'hidden' : '';
   var vw = row.querySelector('.dt-pv-wrap'); if (vw) vw.style.visibility = vis;
   var inv = row.querySelector('[name="invoice_number"]'); if (inv) inv.style.visibility = vis;
-  var cost = row.querySelector('[name="cost"]'); if (cost) cost.style.visibility = vis;
+  var cost = row.querySelector('[name="cost"]'); if (cost) cost.style.visibility = '';
 }
 
 function dtPartsTypeChange(sel) {
@@ -140,7 +141,8 @@ function dtPartsTypeChange(sel) {
   dtPartsApplyServiceRule(row);
 }
 
-// Sell follows Cost x Margin x Qty, except on a Service row with no cost: there Sell is typed directly and must not be zeroed.
+// Sell follows Cost x Margin x Qty. v5.25.2: Cost is visible on Service rows, so a Service line with a cost recalculates;
+// a Service row with no cost still keeps its typed Sell (editing Qty must not zero it).
 function dtPartsRecalc(inp) {
   var row = inp.closest('.dt-edit-row'); if (!row) return;
   var t = row.querySelector('[name="transaction_type"]');

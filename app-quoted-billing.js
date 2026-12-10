@@ -81,7 +81,16 @@ function qbRefreshWO(woId) {
 
 function qbPatchMs(id, fields) {
   fields.modified_by = AppState.userEmail;
-  return sb.patch('quoted_invoices', id, fields);
+  return sb.patch('quoted_invoices', id, fields).then(function(r) {
+    // v5.25.2: a milestone change (exported, billed, paid, amount) changes the work order's pipeline dollars.
+    if (r && r.ok && AppState.projectedCache) {
+      var m = (typeof QB !== 'undefined' && QB.all || []).find(function(x){ return x.id === id; })
+           || (AppState.quotedLines || []).find(function(x){ return x.id === id; });
+      if (m && m.work_order_id) delete AppState.projectedCache[m.work_order_id];
+      else AppState.projectedCache = {};
+    }
+    return r;
+  });
 }
 function qbPatchWO(wo, fields) {
   fields.modified_by = AppState.userEmail;
