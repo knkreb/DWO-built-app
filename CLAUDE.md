@@ -41,6 +41,16 @@ Kevin often works on something else while a build runs. A permission prompt that
    - For a large change (for example slice 3 enforcement), also have Kevin make a full dump file first, and lead him through it step by step during the preflight.
 3. **App changes:** record the previous version number in the CHANGELOG.md entry so it can be redeployed as-is.
 
+## Testing: test everything the change touches, in every state (Kevin, 2026-12-12)
+
+QC is a test plan worked out from the change, not a fixed checklist. The fixed sign-in checks (see the end of the next section) are only the baseline underneath it.
+
+1. **Every spec has a short "What this touches" section:** every place the change can reach (screens, modules, tables, triggers, policies, reports, imports, other code paths that create or read the same data), the states to test (new, edited, cancelled or inactive, empty, failed save, repeated or simultaneous action, old data), and what could break nearby. If a spec lacks it, say so and ask Kevin before building; do not build from a spec with no impact list.
+2. **Before building, Claude checks the list against the code** (grep for every caller, writer and reader of what is changing) and adds anything the spec missed. Additions go to Kevin in the reply and into the CHANGELOG entry.
+3. **QC runs that list:** every touched place in every listed state, including forced failures and repeats, with rolled-back SQL tests where the database is involved. Each item is recorded as pass or fail in the Tested log, with what was not tested and why.
+4. **Anything found while testing that is outside the spec** goes to Kevin in the reply, not into code.
+5. **Test data:** use clearly marked test records, never touch real user data, cancel (never hard-delete) test work orders, and say what was left behind.
+
 ## New modules and users: never leave permissions behind (Kevin, 2026-11-11)
 
 Every new module or feature screen must be registered in the permissions system **in the same build**:
