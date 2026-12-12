@@ -284,3 +284,78 @@ function permSaveUser() {
     });
   });
 }
+
+// ═════════════════════════════════════════════════════════════
+// v5.26 — slice 3 runtime (step A). The app hides and read-onlys by these; the database gate arrives in step C.
+// ═════════════════════════════════════════════════════════════
+var PERM_SCREEN = { morningbrief: 'daily_dashboard', tasks: 'tasks', wo: 'work_orders', dailyreview: 'field_travel_log', reconcile: 'field_travel_log',
+  endofday: 'end_of_day', timecard: 'timecard', truckstock: 'truck_stock', customers: 'customers', vendors: 'vendors', locations: 'sites',
+  invoicing: 'invoicing', invoices: 'vendors', potracker: 'purchase_orders', exports: 'exports', bugreports: 'feature_req_bugs' };
+
+// Loads AppState.perms once per start. Resolves false only when the call fails and nothing is saved on the device (fail closed).
+function permLoadMine() {
+  var key = 'dwo_perms_' + ((AppState.session && AppState.session.user && AppState.session.user.id) || '');
+  function fromCache() {
+    try { var c = JSON.parse(localStorage.getItem(key) || 'null'); if (c) { AppState.perms = c; return true; } } catch (e) {}
+    AppState.perms = null;
+    return false;
+  }
+  return sb.req('POST', '/rest/v1/rpc/get_my_permissions', {}).then(function(r) {
+    if (!r.ok || !Array.isArray(r.data) || !r.data.length) return fromCache();
+    var map = {};
+    r.data.forEach(function(x) { map[x.module_key] = { level: x.level, qb: !!x.qb_allowed }; });
+    AppState.perms = map;
+    try { localStorage.setItem(key, JSON.stringify(map)); } catch (e) {}
+    return true;
+  }).catch(fromCache);
+}
+
+function isAdminTemplate() { return AppState.userRole === 'admin'; }
+
+// can('vendors') or can('vendors','view'); can('vendors','edit'). Unknown module or no permissions loaded = false.
+function can(module, need) {
+  if (!AppState.userRole) return false;
+  if (isAdminTemplate()) return true;
+  var p = AppState.perms && AppState.perms[module];
+  if (!p) return false;
+  return need === 'edit' ? p.level === 'edit' : (p.level === 'view' || p.level === 'edit');
+}
+
+function canQB(module) {
+  if (!AppState.userRole) return false;
+  if (isAdminTemplate()) return true;
+  var p = AppState.perms && AppState.perms[module];
+  return !!(p && p.qb);
+}
+
+// Guard for save and delete actions on a screen the user may only view. Returns true when the action must stop.
+function permDeny(module) {
+  if (can(module, 'edit')) return false;
+  showToast("You don't have permission to do that");
+  return true;
+}
+
+// Settings stays open to everyone until step E splits it into Admin Settings and My Settings.
+function permCanScreen(screen) {
+  var m = PERM_SCREEN[screen];
+  return !m || can(m, 'view');
+}
+
+function permBlockScreen(screen) {
+  if (permCanScreen(screen)) return false;
+  showToast("You don't have access to that screen");
+  return true;
+}
+
+// Desktop sidebar and mobile menu. Re-run on every showMainScreen, so a second login on the same device starts clean.
+function permApplyNav() {
+  document.querySelectorAll('.sidebar-item[id^="sidebar-"]').forEach(function(el) {
+    el.style.display = permCanScreen(el.id.slice(8)) ? '' : 'none';
+  });
+  document.querySelectorAll('.hamburger-item').forEach(function(el) {
+    var m = /hamburgerNav\('([a-z]+)'\)/.exec(el.getAttribute('onclick') || '');
+    if (m) el.style.display = permCanScreen(m[1]) ? '' : 'none';
+  });
+  var al = document.getElementById('hamburger-alerts-item');
+  if (al) al.style.display = can('alerts') ? '' : 'none';
+}

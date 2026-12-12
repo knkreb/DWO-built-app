@@ -9,7 +9,7 @@
 
 var WON = { woId: null, row: null, levels: {}, token: 0 };
 
-function wonIsAdmin() { return AppState.userRole === 'admin'; }
+function wonIsAdmin() { return can('wo_nte', 'edit'); } // v5.26: edit, apply, reset /* was: return AppState.userRole === 'admin' */
 function wonMoney(n) { return '$' + (parseFloat(n) || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
 function wonIsTM(wo) { return wo && wo.form_mode !== 'quoted'; }
 function wonOwnerId(wo) {
@@ -25,7 +25,7 @@ function wonLevelCols(src) {
 // ── Work order screen ────────────────────────────────────────────────────
 // Called from renderWODetail: returns the shell; the content loads right after the screen is drawn.
 function woNteShell(wo) {
-  if (!wonIsTM(wo)) return '';
+  if (!wonIsTM(wo) || !can('wo_nte')) return ''; // v5.26: view shows the NTE line
   setTimeout(function() { woNteRefresh(wo.id); }, 0);
   return '<div id="won-block"></div>';
 }
@@ -385,11 +385,11 @@ function woNteAfterCustomerSave(custId, prev, limits) {
 // ── v5.11: NTE badge on the Daily Dashboard dispatch rows (admin) ────────
 // The row renderers in app-morning-brief.js drop a slot next to each work order title; one lookup fills them all.
 function woNteBadgeSlot(woId, isQuoted) {
-  if (!wonIsAdmin() || isQuoted || !woId) return '';
+  if (!can('wo_nte') || isQuoted || !woId) return '';
   return ' <span class="won-badge-slot" data-wo="' + woId + '"></span>';
 }
 function woNteBadgesFill(root) {
-  if (!wonIsAdmin()) return;
+  if (!can('wo_nte')) return;
   var slots = (root || document).querySelectorAll('.won-badge-slot');
   if (!slots.length) return;
   var seen = {}, ids = [];

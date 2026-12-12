@@ -331,3 +331,16 @@ Spec: `docs/specs/v5.25.4-wo-numbering.md` (Doc: https://claude.ai/artifact/Akvr
 - **Open (not built):** replay order for offline queue (rule 5 of the spec); the offline draft feature.
 - **Versions:** `APP_VERSION` '5.25.4'. Cache busters: app-core.js v174, new app-wo-numbering.js v1, field-travel-log.js v138, app-subforms.js v117, app-po-tracker.js v5.
 - **New modules and users rule:** no new module or screen, so no permissions rows needed.
+
+## v5.26 — Roles slice 3, release 1 of steps: device settings kept, screens follow permissions (app only, no database change)
+Spec: `docs/specs/slice-3-enforcement-settings-split.md`, step 0 and step A. **Previous version to redeploy if needed: 5.25.4 (commit 7c91513).**
+- Step 0: an app update now keeps font size and barcode formats on the device, along with default technician and branding.
+- Permissions load at sign-in (`can()`, `canQB()` in `app-permissions.js`). If they cannot load and nothing is saved on the device, the app stops with a message.
+- Menus, sidebar, direct navigation and Daily Dashboard cards follow each module's level. Customers, contacts, vendors and sites are read-only at view. Technicians can still add a site from the Field Travel Log.
+- Technicians no longer see the CapEx and quote-status blocks on a work order (their template is none). The NTE line stays, without edit buttons.
+- Still admin-template only, on purpose: editing work order details, moving completed/processed/cancelled work orders back, the Ready to export banner, day review accept and manual clock edits, open punches for all technicians, the mobile/desktop button.
+- Database enforcement is NOT on yet; this release only hides and blocks in the app.
+- Differences from the spec: Settings stays visible to everyone until step E; carryover and customer limit blocks need edit (no view-only version); other modules set to view by override rely on the database refusal from step C; the policy export moves to just before step C.
+- Found, needs a decision before step C: a technician's "Request ready" on a quoted milestone writes `quoted_invoices`, which Field Tech cannot edit.
+- Tested: node --check; browser test with stand-in data for Field Tech and Admin (menus, dashboard cards, view-only actions send no writes, offline fallback, update reset keeps settings). NOT tested: real logins, real data, phones.
+- Heavier user checks: pending Kevin's sign-in checks on the live release.

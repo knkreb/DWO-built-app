@@ -43,7 +43,9 @@ function qtDaysText(st) {
 
 // ── Work order screen ────────────────────────────────────────────────────
 // Called from renderWODetail: returns the shell for quoted work orders; content loads right after the screen is drawn.
+function qtIsAdmin() { return can('quote_tracking', 'edit'); } // v5.26
 function qtShell(wo) {
+  if (!can('quote_tracking')) return ''; // v5.26
   if (!wo || wo.form_mode !== 'quoted') return '';
   setTimeout(function() { qtRefresh(wo.id); }, 0);
   return '<div id="qt-block"></div>';
@@ -67,7 +69,7 @@ function qtRefresh(woId) {
 }
 
 function qtDraw(box, wo, row, st) {
-  var admin = wonIsAdmin();
+  var admin = qtIsAdmin();
   if (!st) { // not tracked (or tracking stopped)
     if (!admin) { box.innerHTML = ''; return; }
     box.innerHTML = '<div style="display:flex;align-items:center;gap:8px;font-size:12px;color:var(--text-muted);border:1px dashed var(--border);border-radius:var(--radius);padding:6px 10px;margin-bottom:10px">'
@@ -98,7 +100,7 @@ function qtDraw(box, wo, row, st) {
 
 // ── Track / stop tracking (admin) ────────────────────────────────────────
 function qtTrack() {
-  var wo = AppState.currentWO; if (!wo || !wonIsAdmin() || QT.busy) return;
+  var wo = AppState.currentWO; if (!wo || !qtIsAdmin() || QT.busy) return;
   QT.busy = true; // ignore a second tap while saving
   var me = AppState.userEmail;
   var req = QT.row
@@ -111,7 +113,7 @@ function qtTrack() {
   });
 }
 function qtStop() {
-  var wo = AppState.currentWO; if (!wo || !wonIsAdmin() || QT.busy || !QT.row) return;
+  var wo = AppState.currentWO; if (!wo || !qtIsAdmin() || QT.busy || !QT.row) return;
   if (!confirm('Stop tracking this quote? The history stays in the audit log.')) return;
   QT.busy = true;
   sb.patch('quote_tracking', QT.row.id, { active: false, modified_by: AppState.userEmail }).then(function(r) {
@@ -143,7 +145,7 @@ function qtVal(id) { return ((document.getElementById(id) || {}).value || '').tr
 
 // mode: 'sent' (also re-send), 'accepted', 'rejected', 'edit'
 function qtOpenForm(mode) {
-  var wo = AppState.currentWO; if (!wo || !wonIsAdmin() || !QT.row) return;
+  var wo = AppState.currentWO; if (!wo || !qtIsAdmin() || !QT.row) return;
   var st = QT.st || {}, today = todayStr(), h = '', title;
   QT.form = { mode: mode };
   qtEnsureSheet().classList.add('open');
@@ -180,7 +182,7 @@ function qtSentChange() {
 }
 
 function qtFormSave() {
-  var f = QT.form, wo = AppState.currentWO; if (!f || !wo || !QT.row || QT.busy || !wonIsAdmin()) return;
+  var f = QT.form, wo = AppState.currentWO; if (!f || !wo || !QT.row || QT.busy || !qtIsAdmin()) return;
   qtFormErr('');
   var me = AppState.userEmail, body = { modified_by: me, label: wo.wo_number };
   var remindEl = document.getElementById('qtf-remind');

@@ -15,7 +15,7 @@ var QB = { all: [], loaded: false, loading: null, sel: {}, cost: {}, askSnooze: 
 // ---------- small helpers ----------
 function qbMoney(n) { return '$' + (parseFloat(n) || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
 function qbR2(n) { return Math.round((parseFloat(n) || 0) * 100) / 100; }
-function qbIsAdmin() { return AppState.userRole === 'admin'; }
+function qbIsAdmin() { return can('quoted_billing', 'edit'); } // v5.26 /* was: return AppState.userRole === 'admin' */
 function qbFindWO(id) { return AppState.workOrders.find(function(w){ return w.id === id; }); }
 function qbCust(wo) {
   var c = AppState.customers.find(function(x){ return x.id === wo.customer_id; });
@@ -275,6 +275,7 @@ function qbStatusBadge(m) {
 }
 
 function qbPanelHtml(wo, hours, parts, isAdmin, isLocked) {
+  isAdmin = qbIsAdmin(); // v5.26: module gate, not the template
   var ms = qbSort(AppState.quotedLines), Q = qbQ(wo), fin = qbFinalOf(ms);
   var alloc = qbAllocated(ms), remaining = qbR2(Q - alloc);
   var cost = qbCostFrom(hours, parts);

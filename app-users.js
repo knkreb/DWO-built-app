@@ -19,6 +19,14 @@ function loadProfileAndIdentity() {
     AppState.profile = profile;
     AppState.userRole = profile.template;
     AppState.userTechId = profile.technician_id || null;
+    return permLoadMine().then(function(permOk) { // v5.26
+    if (!permOk) {
+      AppState.userRole = null;
+      var permMsg = document.getElementById('not-setup-message');
+      if (permMsg) permMsg.textContent = "Couldn't load your access. Check your connection and try again.";
+      showScreen('screen-not-setup'); showHeader(false);
+      return 'not_setup';
+    }
     if (profile.must_change_password) {
       document.getElementById('set-password-new').value = '';
       document.getElementById('set-password-confirm').value = '';
@@ -27,6 +35,7 @@ function loadProfileAndIdentity() {
       return 'must_change_password';
     }
     return 'ok';
+    });
   });
 }
 

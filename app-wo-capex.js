@@ -14,7 +14,9 @@ var WOC = { woId: null, row: null, st: null, token: 0, levels: {}, busy: false }
 
 // ── Work order screen ────────────────────────────────────────────────────
 // Called from renderWODetail: returns the shell; the content loads right after the screen is drawn.
+function wocIsAdmin() { return can('wo_capex', 'edit'); } // v5.26
 function wocShell(wo) {
+  if (!can('wo_capex')) return ''; // v5.26
   if (!wonIsTM(wo)) return '';
   setTimeout(function() { wocRefresh(wo.id); }, 0);
   return '<div id="woc-block"></div>';
@@ -37,7 +39,7 @@ function wocRefresh(woId) {
     wocDraw(box, wo, WOC.row, WOC.st);
     // Toast (admin) when an untagged work order moves up a threshold level while it is open
     var prev = WOC.levels[woId], lvl = WOC.st ? WOC.st.level : 0;
-    if (wonIsAdmin() && prev !== undefined && lvl > prev && typeof showToast === 'function') {
+    if (wocIsAdmin() && prev !== undefined && lvl > prev && typeof showToast === 'function') {
       showToast(lvl >= 2 ? 'CapEx threshold reached on ' + wo.wo_number : 'CapEx watch on ' + wo.wo_number + ': ' + Math.round(WOC.st.pct_used) + '% of the threshold');
     }
     WOC.levels[woId] = lvl;
@@ -49,7 +51,7 @@ function wocBtn(label, col, fn) {
 }
 
 function wocDraw(box, wo, row, st) {
-  var admin = wonIsAdmin();
+  var admin = wocIsAdmin();
   var tagged = !!(row && row.capex_tagged);
 
   // Not tagged: only admin sees anything, and only when the customer has CapEx settings switched on.
@@ -96,7 +98,7 @@ function wocDraw(box, wo, row, st) {
 
 // ── Tag / untag (admin, by hand) ─────────────────────────────────────────
 function wocSet(flag) {
-  var wo = AppState.currentWO; if (!wo || !wonIsAdmin() || WOC.busy) return;
+  var wo = AppState.currentWO; if (!wo || !wocIsAdmin() || WOC.busy) return;
   WOC.busy = true; // ignore a second tap while the first is saving
   var body = { capex_tagged: !!flag, label: wo.wo_number, modified_by: AppState.userEmail };
   var req = WOC.row

@@ -18,7 +18,7 @@ function clName(c) {
 function clChildren(id) {
   return (AppState.customers || []).filter(function(c) { return c.parent_customer_id === id && c.active !== false; });
 }
-function clIsAdmin() { return AppState.userRole === 'admin'; }
+function clIsAdmin() { return can('customer_limits', 'edit'); } // v5.26 /* was: return AppState.userRole === 'admin' */
 function clNum(id) { var v = parseFloat((document.getElementById(id) || {}).value); return isNaN(v) ? null : v; }
 function clChk(id) { return !!(document.getElementById(id) || {}).checked; }
 function clVal(id) { return (document.getElementById(id) || {}).value || ''; }

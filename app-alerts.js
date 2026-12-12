@@ -27,7 +27,7 @@ function formatAuditOldNew(oldVal, newVal) {
 }
 
 function loadAlerts() {
-  if (AppState.userRole !== 'admin') return Promise.resolve();
+  if (!can('alerts')) return Promise.resolve();
   return sb.get('alerts', '?select=*&order=created_at.desc&limit=200').then(function(r) {
     if (r.ok) { AlertsState.list = r.data || []; AlertsState.loaded = true; }
     updateAlertsBadges();
@@ -46,7 +46,7 @@ function updateAlertsBadges() {
   }
   var hbItem = document.getElementById('hamburger-alerts-item');
   var hbBadge = document.getElementById('hamburger-alerts-badge');
-  if (hbItem) hbItem.style.display = (AppState.userRole === 'admin') ? '' : 'none';
+  if (hbItem) hbItem.style.display = (can('alerts')) ? '' : 'none';
   if (hbBadge) {
     if (n > 0) { hbBadge.textContent = n > 99 ? '99+' : String(n); hbBadge.style.display = ''; }
     else hbBadge.style.display = 'none';
@@ -57,7 +57,7 @@ function updateAlertsBadges() {
 function renderAlertsDashboardCard() {
   var mobileEl = document.getElementById('alerts-dashboard-card-mobile');
   var desktopEl = document.getElementById('alerts-dashboard-card-desktop');
-  if (AppState.userRole !== 'admin' || !AlertsState.loaded) {
+  if (!can('alerts') || !AlertsState.loaded) {
     if (mobileEl) mobileEl.style.display = 'none';
     if (desktopEl) desktopEl.style.display = 'none';
     return;
@@ -83,7 +83,7 @@ function renderAlertsDashboardCard() {
 }
 
 function openAlertsPanel() {
-  if (AppState.userRole !== 'admin') return;
+  if (!can('alerts')) return;
   loadAlerts().then(function() {
     renderAlertsPanelBody();
     document.getElementById('alerts-panel-sheet').classList.add('open');
@@ -175,7 +175,7 @@ function toggleAlertHistory(id) {
 
 // Refresh every 5 minutes while the app is open (admin only).
 setInterval(function() {
-  if (AppState.userRole === 'admin' && AppState.session) loadAlerts();
+  if (can('alerts') && AppState.session) loadAlerts();
 }, 5 * 60 * 1000);
 
 // ── Settings → Alerts tab ──────────────────────────────────────

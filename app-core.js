@@ -1,6 +1,6 @@
 // SHORT TERM DWO — app-core.js (clean - no nested template literals)
 
-const APP_VERSION = '5.25.4';
+const APP_VERSION = '5.26';
 
 const SUPABASE_URL = 'https://yrupnxlxgubfsjmptgxm.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_is9jKWo4fgjmWc4yvLuiFA_sfghUrrH';
@@ -272,7 +272,7 @@ window.addEventListener('load', function() {
       var savedTech = localStorage.getItem('dwo_default_tech');
       /* v5.24: the company name and logo saved on this device must survive an app update (login screen uses them) */
       var savedBranding = {};
-      ['dwo_company_name','dwo_company_logo_data','dwo_company_logo_src'].forEach(function(k){ var v = localStorage.getItem(k); if (v !== null) savedBranding[k] = v; });
+      ['dwo_company_name','dwo_company_logo_data','dwo_company_logo_src','dwo_font_size','dwo_barcode_formats'].forEach /* v5.26: device settings survive updates */(function(k){ var v = localStorage.getItem(k); if (v !== null) savedBranding[k] = v; });
       localStorage.clear();
       localStorage.setItem('dwo_app_version', APP_VERSION);
       if (savedTech) localStorage.setItem('dwo_default_tech', savedTech);
@@ -785,7 +785,7 @@ function showHeader(show, title, showBack) {
   else mb.style.display = 'none';
   if (hb) hb.style.display = (show && AppState.deviceMode === 'mobile' && !showBack) ? '' : 'none';
   var bellBtn = document.getElementById('btn-alerts-bell');
-  if (bellBtn) bellBtn.style.display = (show && AppState.userRole === 'admin') ? '' : 'none';
+  if (bellBtn) bellBtn.style.display = (show && can('alerts')) ? '' : 'none';
   // On mobile with back button, hide the title text to give back button room
   var titleText = document.getElementById('header-title-text');
   if (titleText) titleText.style.display = (AppState.deviceMode === 'mobile' && showBack) ? 'none' : '';
@@ -793,6 +793,7 @@ function showHeader(show, title, showBack) {
 
 function showMainScreen() {
   AppState.screenStack = [];
+  permApplyNav(); // v5.26
   resolveUserTechId(); // Set AppState.userTechId once from authenticated email
   var mv = document.getElementById('mobile-version'); if(mv) mv.textContent = 'v' + APP_VERSION;
   if (AppState.deviceMode === 'desktop') { showScreen('screen-desktop'); showHeader(true,'Dynamiq',false); initDesktop(); }
@@ -898,6 +899,7 @@ function closeHamburger() {
 
 function hamburgerNav(dest) {
   closeHamburger();
+  if (permBlockScreen(dest)) return; // v5.26
   if (dest==='morningbrief') { AppState.screenStack = []; initMorningBrief(); showScreen('screen-morning-brief'); showHeader(true,'Daily Dashboard',false); }
   else if (dest==='wo') { showScreen('screen-wo-list'); showHeader(true,'Dynamiq',false); if(typeof initMobileFilters==='function') initMobileFilters(); filterWOList(); }
   else if (dest==='dailyreview') { initMobileDailyReview(); pushScreen('screen-mobile-dailyreview','Field Travel Log'); }
@@ -2277,17 +2279,14 @@ function prefillLastVendor(prefix) {
 function initDesktop() {
   var su = document.getElementById('sidebar-user'); if(su) su.textContent = AppState.userEmail||'';
   var dv = document.getElementById('desktop-version'); if(dv) dv.textContent = 'v' + APP_VERSION;
-  if(AppState.userRole === 'admin') {
-    var brNav = document.getElementById('sidebar-bugreports'); if(brNav) brNav.style.display='';
-    var poNav = document.getElementById('sidebar-potracker'); if(poNav) poNav.style.display='';
-    if (typeof poRefreshLockedWOIds==='function') poRefreshLockedWOIds();
-  }
+  /* MOVED TO app-permissions.js — v5.26 — sidebar items are shown by permApplyNav() (was: admin only for Feature Req/Bugs and Purchase Orders) */
+  if (can('purchase_orders') && typeof poRefreshLockedWOIds==='function') poRefreshLockedWOIds();
   var savedCol = localStorage.getItem('dwo_sort_col');
   var savedDir = localStorage.getItem('dwo_sort_dir');
   if (savedCol) AppState.desktopSortCol = savedCol;
   if (savedDir) AppState.desktopSortDir = savedDir;
   initDesktopStatusFilter();
-  desktopNav('morningbrief');
+  desktopNav(permCanScreen('morningbrief') ? 'morningbrief' : 'wo'); // v5.26
 }
 
 function initDesktopStatusFilter() {
@@ -2305,6 +2304,7 @@ function initDesktopStatusFilter() {
 function switchDesktopPanel(panel) { desktopNav(panel); }
 
 function desktopNav(panel) {
+  if (permBlockScreen(panel)) return; // v5.26
   ['wo','timecard','truckstock','customers','vendors','locations','dailyreview','reconcile','invoices','invoicing','potracker','exports','settings','morningbrief','endofday','tasks','bugreports'].forEach(function(p) {
     var el = document.getElementById('desktop-panel-'+p);
     // Don't hide dailyreview when navigating to reconcile — they share the same panel
@@ -4209,8 +4209,8 @@ function filterCustomerRows() {
       +'<td style="padding:6px 10px;font-weight:600">'+displayVal+(typeof clRowBadge==='function'?clRowBadge(c):'')+'</td>'
       +'<td style="padding:6px 10px;font-size:13px;color:var(--text-secondary)">'+escHtml(c.email||'---')+'</td>'
       +'<td style="padding:6px 10px;font-size:13px;color:var(--text-secondary)">'+escHtml(c.phone||'---')+'</td>'
-      +'<td style="padding:6px 10px"><button style="background:'+porBg+';color:'+porColor+';border:1px solid '+porColor+';border-radius:4px;padding:3px 9px;font-size:11px;font-weight:700;cursor:pointer" onclick="cyclePORequired(this.getAttribute(\'data-cid\'),this.getAttribute(\'data-por\'))" data-cid="'+c.id+'" data-por="'+por+'">'+porLabel+'</button></td>'
-      +'<td style="padding:6px 8px;display:flex;gap:4px"><button style="font-size:11px;padding:3px 8px;border:1px solid var(--border);border-radius:3px;background:var(--bg);cursor:pointer" data-cid2="'+c.id+'" onclick="editCustomerRow(this.getAttribute(\'data-cid2\'))">✎ Edit</button>'
+      +'<td style="padding:6px 10px"><button style="background:'+porBg+';color:'+porColor+';border:1px solid '+porColor+';border-radius:4px;padding:3px 9px;font-size:11px;font-weight:700;cursor:pointer" '+(can('customers','edit')?'':'disabled ')+'onclick="cyclePORequired(this.getAttribute(\'data-cid\'),this.getAttribute(\'data-por\'))" data-cid="'+c.id+'" data-por="'+por+'">'+porLabel+'</button></td>'
+      +'<td style="padding:6px 8px;display:flex;gap:4px"><button '+(can('customers','edit')?'':'hidden ')+'style="font-size:11px;padding:3px 8px;border:1px solid var(--border);border-radius:3px;background:var(--bg);cursor:pointer" data-cid2="'+c.id+'" onclick="editCustomerRow(this.getAttribute(\'data-cid2\'))">✎ Edit</button>'
       +'<button style="font-size:11px;padding:3px 8px;border:1px solid var(--header-bg);border-radius:3px;background:none;color:var(--header-bg);cursor:pointer" data-ccid="'+c.id+'" onclick="openCustomerContactsSheet(this.getAttribute(\'data-ccid\'))">Contacts</button>'
       /* v5.09 was: Contacts button then '</td>' with nothing after it; the Limits button below is new */
       +(typeof clRowButton==='function'?clRowButton(c):'')+'</td>'
@@ -4235,7 +4235,7 @@ function renderVendorsPanel() {
   html += '<select onchange="VendState.sort=this.value;vendRenderList()" style="font-size:12px;padding:4px 8px;border:1px solid var(--border);border-radius:var(--radius);background:var(--surface)">';
   html += '<option value="alpha">A–Z</option><option value="recent">Recent</option></select>';
   html += '<label style="font-size:12px;color:var(--text-muted);display:flex;align-items:center;gap:4px;cursor:pointer"><input type="checkbox" onchange="VendState.showInactive=this.checked;vendRenderList()"> Show inactive</label>';
-  html += '<button onclick="vendStartAdd()" style="font-size:12px;padding:5px 12px;background:var(--header-bg);color:#fff;border:none;border-radius:var(--radius);cursor:pointer">+ Add vendor</button>';
+  if (can('vendors','edit')) html += '<button onclick="vendStartAdd()" style="font-size:12px;padding:5px 12px;background:var(--header-bg);color:#fff;border:none;border-radius:var(--radius);cursor:pointer">+ Add vendor</button>';
   html += '</div>';
   // List
   html += '<div id="vend-list" style="flex:1;overflow-y:auto;padding:10px 16px"></div>';
@@ -4279,6 +4279,7 @@ function vendRenderList() {
 }
 
 function vendSelectVendor(id) {
+  if (permDeny('vendors')) return; // v5.26
   var v = AppState.vendors.find(function(x){ return x.id === id; });
   if (!v) return;
   var name = prompt('Vendor name:', v.name||'');
@@ -4295,6 +4296,7 @@ function vendSelectVendor(id) {
 }
 
 function vendStartAdd() {
+  if (permDeny('vendors')) return; // v5.26
   var name = prompt('New vendor name:');
   if (!name || !name.trim()) return;
   // Duplicate check
@@ -4322,7 +4324,7 @@ function renderCustomerPanel() {
     +'<input type="search" id="cust-panel-search" placeholder="Search customers..." oninput="filterCustomerRows()" style="max-width:300px">'
     +'<span id="cust-count" style="font-size:13px;color:var(--text-muted)">'+total+' total</span>'
     +'<button class="btn-dark" style="margin-left:auto" onclick="toggleCustDisplayPref()">'+((AppState.settings.customer_display_preference||'display_name')==='display_name'?'Showing: Display Name':'Showing: Account Name')+'</button>'
-    +'<button class="btn-dark" onclick="openAddCustomerSheet()">+ Add Customer</button></div>'
+    +(can('customers','edit') ? '<button class="btn-dark" onclick="openAddCustomerSheet()">+ Add Customer</button>' : '')+'</div>'
     +'<div style="flex:1;overflow-y:auto"><table style="width:100%;border-collapse:collapse;font-size:13px">'
     +'<thead><tr>'
     +'<th style="padding:6px 10px;text-align:left;font-size:11px;font-weight:700;color:var(--text-muted);text-transform:uppercase;background:var(--bg);border-bottom:2px solid var(--border);position:sticky;top:0">Full QBO Name</th>'
@@ -4345,6 +4347,7 @@ function toggleCustDisplayPref() {
 }
 
 function editCustomerRow(custId) {
+  if (permDeny('customers')) return; // v5.26
   var c = AppState.customers.find(function(x){ return x.id===custId; }); if(!c) return;
   var row = document.getElementById('cust-row-'+custId); if(!row) return;
   row.innerHTML = '<td colspan="5" style="padding:8px 10px">'
@@ -4361,6 +4364,7 @@ function editCustomerRow(custId) {
 }
 
 function saveCustomerEdit(custId) {
+  if (permDeny('customers')) return; // v5.26
   var name = (document.getElementById('ce-name-'+custId)||{}).value||'';
   var display = (document.getElementById('ce-display-'+custId)||{}).value||'';
   var email = (document.getElementById('ce-email-'+custId)||{}).value||'';
@@ -4377,6 +4381,7 @@ function saveCustomerEdit(custId) {
 }
 
 function cyclePORequired(custId, current) {
+  if (permDeny('customers')) return; // v5.26
   var next = current==='unknown' ? true : current==='yes' ? false : null;
   sb.patch('customers', custId, {po_required: next, modified_by: AppState.userEmail}).then(function(r) {
     if (r.ok) {
@@ -4388,9 +4393,10 @@ function cyclePORequired(custId, current) {
   });
 }
 
-function openAddCustomerSheet() { ['ac-name','ac-display','ac-email','ac-phone'].forEach(function(id){var el=document.getElementById(id);if(el)el.value='';}); document.getElementById('add-customer-sheet').classList.add('open'); }
+function openAddCustomerSheet() { if (permDeny('customers')) return; /* v5.26 */ ['ac-name','ac-display','ac-email','ac-phone'].forEach(function(id){var el=document.getElementById(id);if(el)el.value='';}); document.getElementById('add-customer-sheet').classList.add('open'); }
 function closeAddCustomerSheet(e) { if(!e||e.target===document.getElementById('add-customer-sheet')) document.getElementById('add-customer-sheet').classList.remove('open'); }
 function saveNewCustomer() {
+  if (permDeny('customers')) return; // v5.26
   var name=document.getElementById('ac-name').value.trim();
   var display=document.getElementById('ac-display').value.trim();
   var email=document.getElementById('ac-email').value.trim();
@@ -5283,7 +5289,8 @@ function renderSettings(containerId) {
   var activeTab = localStorage.getItem('dwo_settings_tab') || 'general';
   var defaultTechId = localStorage.getItem('dwo_default_tech') || '';
   var tabs = [{id:'general',label:'General'},{id:'workorders',label:'Work Orders'},{id:'billing',label:'Billing'},{id:'locations',label:'Sites'},{id:'gps',label:'GPS'},{id:'data',label:'Data'},{id:'system',label:'System'}];
-  if (AppState.userRole === 'admin') tabs.push({id:'alerts',label:'Alerts'}, {id:'audit',label:'Audit Log'});
+  if (can('alerts')) tabs.push({id:'alerts',label:'Alerts'});
+  if (can('audit_log')) tabs.push({id:'audit',label:'Audit Log'});
   var showPermTab = (AppState.userRole === 'admin' && typeof permTabVisible === 'function' && permTabVisible()); /* v5.25: Permissions tab, admin + desktop only (app-permissions.js) */
   if (showPermTab) tabs.push({id:'permissions',label:'Permissions'});
   if (activeTab === 'permissions' && !showPermTab) activeTab = 'general'; /* v5.25: stored tab not available here (phone or non-admin) */
@@ -6343,19 +6350,19 @@ function renderCustomerContactsSheet(contacts) {
       html+='<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px">';
       html+='<div><div style="font-weight:600;font-size:14px">'+escHtml(ct.name)+'</div>';
       html+='<div style="font-size:12px;color:var(--text-muted)">'+escHtml(ct.email)+'</div></div>';
-      html+='<button style="font-size:11px;padding:2px 8px;border:1px solid var(--danger);border-radius:3px;color:var(--danger);background:none;cursor:pointer" data-ctid="'+ct.id+'" onclick="deactivateContact(this.getAttribute(\'data-ctid\'))">Remove</button>';
+      html+='<button '+(can('customers','edit')?'':'hidden ')+'style="font-size:11px;padding:2px 8px;border:1px solid var(--danger);border-radius:3px;color:var(--danger);background:none;cursor:pointer" data-ctid="'+ct.id+'" onclick="deactivateContact(this.getAttribute(\'data-ctid\'))">Remove</button>';
       html+='</div><div style="display:flex;flex-wrap:wrap;gap:5px">';
       AppState.contactRoleTypes.forEach(function(rt){
         var on=assignedIds.indexOf(rt.id)>=0;
         html+='<button style="font-size:11px;padding:3px 10px;border-radius:12px;border:1px solid '+(on?'var(--header-bg)':'var(--border)')+';background:'+(on?'var(--header-bg)':'none')+';color:'+(on?'#fff':'var(--text-muted)')+';cursor:pointer" '
-          +'data-cid="'+ct.id+'" data-rid="'+rt.id+'" data-on="'+(on?'1':'0')+'" onclick="toggleContactRole(this.getAttribute(\'data-cid\'),this.getAttribute(\'data-rid\'),this.getAttribute(\'data-on\')===\'1\')">'+escHtml(rt.name)+'</button>';
+          +'data-cid="'+ct.id+'" data-rid="'+rt.id+'" data-on="'+(on?'1':'0')+'" '+(can('customers','edit')?'':'disabled ')+'onclick="toggleContactRole(this.getAttribute(\'data-cid\'),this.getAttribute(\'data-rid\'),this.getAttribute(\'data-on\')===\'1\')">'+escHtml(rt.name)+'</button>';
       });
       html+='</div></div>';
     });
   } else {
     html+='<div style="text-align:center;color:var(--text-muted);padding:20px;font-size:13px">No contacts yet — add one below</div>';
   }
-  html+='<div style="border-top:1px solid var(--border);padding-top:12px;margin-top:4px">';
+  html+='<div style="border-top:1px solid var(--border);padding-top:12px;margin-top:4px'+(can('customers','edit')?'':';display:none')+'">';
   html+='<div style="font-size:13px;font-weight:600;margin-bottom:8px">Add Contact</div>';
   html+='<input type="text" id="cc-new-name" placeholder="Name" style="width:100%;box-sizing:border-box;font-size:13px;padding:7px 8px;border:1px solid var(--border);border-radius:3px;margin-bottom:6px;background:var(--bg);color:var(--text-primary)">';
   html+='<input type="email" id="cc-new-email" placeholder="Email address" style="width:100%;box-sizing:border-box;font-size:13px;padding:7px 8px;border:1px solid var(--border);border-radius:3px;margin-bottom:8px;background:var(--bg);color:var(--text-primary)">';
@@ -6364,6 +6371,7 @@ function renderCustomerContactsSheet(contacts) {
   body.innerHTML=html;
 }
 function saveNewContact() {
+  if (permDeny('customers')) return; // v5.26
   var name=((document.getElementById('cc-new-name')||{}).value||'').trim();
   var email=((document.getElementById('cc-new-email')||{}).value||'').trim();
   if(!name||!email){showToast('Name and email required');return;}
@@ -6374,6 +6382,7 @@ function saveNewContact() {
   });
 }
 function toggleContactRole(contactId, roleTypeId, isAssigned) {
+  if (permDeny('customers')) return; // v5.26
   if(isAssigned){
     sb.deleteWhere('customer_contact_roles','contact_id=eq.'+contactId+'&role_type_id=eq.'+roleTypeId).then(function(r){
       if(r.ok) openCustomerContactsSheet(_ccSheetCustomerId);
@@ -6387,6 +6396,7 @@ function toggleContactRole(contactId, roleTypeId, isAssigned) {
   }
 }
 function deactivateContact(contactId) {
+  if (permDeny('customers')) return; // v5.26
   if(!confirm('Remove this contact?')) return;
   sb.patch('customer_contacts',contactId,{active:false,modified_by:AppState.userEmail}).then(function(r){
     if(r.ok) openCustomerContactsSheet(_ccSheetCustomerId);
@@ -6499,12 +6509,13 @@ function renderLocationDetailSheet(loc, sheet) {
   html += '</select></div>';
   html += '<div style="margin-bottom:14px"><div style="font-size:11px;color:var(--text-muted);margin-bottom:2px">Notes</div>';
   html += '<textarea id="mloc-notes" rows="2" style="width:100%;font-size:13px;padding:7px 9px;border:1px solid var(--border);border-radius:var(--radius);background:var(--bg);resize:none">' + escHtml(loc.notes || '') + '</textarea></div>';
-  html += '<button onclick="saveLocationDetailMobile(\'' + loc.id + '\')" style="width:100%;padding:11px;background:#1a3a5c;color:#fff;border:none;border-radius:var(--radius);font-size:14px;font-weight:600;cursor:pointer">Save Changes</button>';
+  if (can('sites','edit')) html += '<button onclick="saveLocationDetailMobile(\'' + loc.id + '\')" style="width:100%;padding:11px;background:#1a3a5c;color:#fff;border:none;border-radius:var(--radius);font-size:14px;font-weight:600;cursor:pointer">Save Changes</button>';
   html += '</div>';
   sheet.innerHTML = html;
 }
 
 function saveLocationDetailMobile(locId) {
+  if (permDeny('sites')) return; // v5.26
   var name  = (document.getElementById('mloc-name')  || {}).value || '';
   var addr  = (document.getElementById('mloc-addr')  || {}).value || '';
   var city  = (document.getElementById('mloc-city')  || {}).value || '';
@@ -6547,7 +6558,7 @@ function renderLocationsPanel() {
   inner += '<div id="loc-topbar">';
   inner += '<div style="font-size:15px;font-weight:700">Sites</div>';
   inner += '<div style="display:flex;gap:6px">';
-  inner += '<button class="btn-outline" onclick="locAddNew()" style="font-size:12px;padding:5px 12px">+ Add Site</button>';
+  if (can('sites','edit')) inner += '<button class="btn-outline" onclick="locAddNew()" style="font-size:12px;padding:5px 12px">+ Add Site</button>';
   inner += '</div></div>';
   inner += '<div id="loc-filter-bar">';
   inner += '<div class="loc-pill active" id="loc-pill-all" onclick="locSetFilter(\'all\')">All</div>';
@@ -6682,6 +6693,7 @@ function locUpdateCount() {
 }
 
 function locApproveLocation(id) {
+  if (permDeny('sites')) return; // v5.26
   sb.patch('locations', id, {
     status: 'approved',
     reviewed_by: AppState.userEmail,
@@ -6743,9 +6755,9 @@ function locRenderDetail(loc) {
   if (loc.is_primary) html += ' <span style="font-size:10px;font-weight:400;color:var(--text-muted)">· Primary</span>';
   html += '</div>';
   html += '<div style="display:flex;gap:6px">';
-  html += '<button class="btn-outline" style="font-size:11px;padding:4px 10px" onclick="locEdit(\'' + lid + '\')">Edit</button>';
-  html += '<button class="btn-outline" style="font-size:11px;padding:4px 10px" onclick="locVerifyPin(\'' + lid + '\')">Verify pin</button>';
-  html += '<button class="btn-outline" style="font-size:11px;padding:4px 10px;color:var(--danger);border-color:var(--danger)" onclick="locDeleteLocation(\'' + lid + '\')">Delete</button>';
+  if (can('sites','edit')) html += '<button class="btn-outline" style="font-size:11px;padding:4px 10px" onclick="locEdit(\'' + lid + '\')">Edit</button>';
+  if (can('sites','edit')) html += '<button class="btn-outline" style="font-size:11px;padding:4px 10px" onclick="locVerifyPin(\'' + lid + '\')">Verify pin</button>';
+  if (can('sites','edit')) html += '<button class="btn-outline" style="font-size:11px;padding:4px 10px;color:var(--danger);border-color:var(--danger)" onclick="locDeleteLocation(\'' + lid + '\')">Delete</button>';
   html += '</div></div>';
   html += '<table style="width:100%;font-size:12px;border-collapse:collapse">';
   html += locDRow('Address', escHtml(addr || '-'));
@@ -6784,6 +6796,7 @@ function locDRow(label, val) {
 }
 
 function locSaveGeofence(id, val) {
+  if (permDeny('sites')) return; // v5.26
   var radius = parseInt(val);
   if (isNaN(radius) || radius < 10) return;
   sb.patch('locations', id, { geofence_radius: radius, modified_by: AppState.userEmail, modified_at: new Date().toISOString() })
@@ -6797,6 +6810,7 @@ function locSaveGeofence(id, val) {
 }
 
 function locResetGeofence(id) {
+  if (permDeny('sites')) return; // v5.26
   sb.patch('locations', id, { geofence_radius: null, modified_by: AppState.userEmail, modified_at: new Date().toISOString() })
     .then(function(r) {
       if (r.ok) {
@@ -6807,6 +6821,7 @@ function locResetGeofence(id) {
 }
 
 function locSaveDeadZone(id, val) {
+  if (permDeny('sites')) return; // v5.26
   sb.patch('locations', id, { gps_dead_zone: val, modified_by: AppState.userEmail, modified_at: new Date().toISOString() })
     .then(function(r) {
       if (r.ok) {
@@ -6818,6 +6833,7 @@ function locSaveDeadZone(id, val) {
 }
 
 function locSaveDeadZoneNote(id, val) {
+  if (permDeny('sites')) return; // v5.26
   sb.patch('locations', id, { gps_dead_zone_note: val, modified_by: AppState.userEmail, modified_at: new Date().toISOString() })
     .then(function(r) {
       if (r.ok) {
@@ -6927,6 +6943,7 @@ function locDrawGeofence(loc) {
 }
 
 function locVerifyPin(id) {
+  if (permDeny('sites')) return; // v5.26
   var loc = LocState.locations.find(function(l) { return l.id === id; });
   if (!loc || !LocState.mapReady) { showToast('Map not ready'); return; }
   if (!loc.lat || !loc.lng) { showToast('No coordinates to verify'); return; }
@@ -6964,12 +6981,14 @@ function locVerifyPin(id) {
 }
 
 function locEdit(id) {
+  if (permDeny('sites')) return; // v5.26
   var loc = LocState.locations.find(function(l) { return l.id === id; });
   if (!loc) return;
   locRenderEditPanel(loc, false);
 }
 
 function locAddNew() {
+  if (permDeny('sites')) return; // v5.26
   locRenderEditPanel(null, false);
 }
 
@@ -7161,6 +7180,7 @@ function locUseMyLocation() {
 }
 
 function locSaveEdit(id) {
+  if ((id || !can('field_travel_log', 'edit')) && permDeny('sites')) return; // v5.26
   var name = (document.getElementById('loc-edit-name')||{}).value||'';
   var type = (document.getElementById('loc-edit-type')||{}).value||'other';
   var street = (document.getElementById('loc-edit-street')||{}).value||'';
@@ -7262,6 +7282,7 @@ function locSaveEdit(id) {
 }
 
 function locDeleteLocation(id) {
+  if (permDeny('sites')) return; // v5.26
   if (!confirm('Deactivate this site? It will be hidden but historical data is preserved.')) return;
   sb.patch('locations', id, {active: false, modified_by: AppState.userEmail, modified_at: new Date().toISOString()})
     .then(function(r) {

@@ -206,7 +206,7 @@ function renderMorningBrief(shell, dispatches, dateTasks, locTasks, clockedIn, f
   html += '<div id="mb-tasks-shell" style="margin-bottom:16px"></div>';
 
   // Bug reports — admin only, loaded after render
-  if (AppState.userRole === 'admin') {
+  if (can('feature_req_bugs')) {
     html += '<div id="mb-bug-reports-shell" style="margin-bottom:16px"></div>';
   }
 
@@ -233,7 +233,7 @@ function renderMorningBrief(shell, dispatches, dateTasks, locTasks, clockedIn, f
   }
 
   // Populate bug reports section (admin only)
-  if (AppState.userRole === 'admin' && typeof loadBugReports === 'function') {
+  if (can('feature_req_bugs') && typeof loadBugReports === 'function') {
     loadBugReports('mb-bug-reports-shell', 'dashboard');
   }
 }
@@ -339,7 +339,7 @@ function renderMorningBriefDesktop(body, dispatches, dateTasks, locTasks, today,
   }
 
   // Invoice run not finished reminder — admin only, filled after render (v4.98, app-invoice-gen.js)
-  if (AppState.userRole === 'admin' && typeof invRunReminderRender === 'function') html += '<div id="mb-invrun-shell" style="display:none"></div>';
+  if (can('invoicing') && typeof invRunReminderRender === 'function') html += '<div id="mb-invrun-shell" style="display:none"></div>';
 
   var tech = AppState.userTechId || (AppState.technicians && AppState.technicians[0] && AppState.technicians[0].id);
   function _isMyTask(t) {
@@ -400,49 +400,49 @@ function renderMorningBriefDesktop(body, dispatches, dateTasks, locTasks, today,
   html += mbSectionCardEnd();
 
   // POs needed reminder — admin only (v4.96, app-po-reminder.js)
-  if (AppState.userRole === 'admin' && typeof poReminderRender === 'function') {
+  if (can('purchase_orders') && typeof poReminderRender === 'function') {
     html += mbSectionCardStart('poreminder', 'POs Needed', '<span id="mb-badge-poreminder">…</span>', '');
     html += '<div id="mb-dt-po-shell"></div>';
     html += mbSectionCardEnd();
   }
 
   // PO dollar/expiration threshold warnings — admin only (v4.99, app-po-tracker.js)
-  if (AppState.userRole === 'admin' && typeof poWarningReminderRender === 'function') {
+  if (can('purchase_orders') && typeof poWarningReminderRender === 'function') {
     html += mbSectionCardStart('powarn', 'PO Warnings', '<span id="mb-badge-powarn">…</span>', '');
     html += '<div id="mb-dt-powarn-shell"></div>';
     html += mbSectionCardEnd();
   }
 
   // Quoted billing card — admin only (v5.01, app-quoted-billing.js)
-  if (AppState.userRole === 'admin' && typeof qbDashboardRender === 'function') {
+  if (can('quoted_billing') && typeof qbDashboardRender === 'function') {
     html += mbSectionCardStart('qbilling', 'Quoted Billing', '<span id="mb-badge-qbilling">…</span>', '');
     html += '<div id="mb-dt-qbilling-shell"></div>';
     html += mbSectionCardEnd();
   }
 
   // NTE warnings card — admin only (v5.10, app-wo-nte.js)
-  if (AppState.userRole === 'admin' && typeof woNteDashRender === 'function') {
+  if (can('wo_nte') && typeof woNteDashRender === 'function') {
     html += mbSectionCardStart('wonte', 'NTE Warnings', '<span id="mb-badge-wonte">…</span>', '');
     html += '<div id="mb-dt-wonte-shell"></div>';
     html += mbSectionCardEnd();
   }
 
   // CapEx watch card — admin only (v5.12, app-wo-capex.js)
-  if (AppState.userRole === 'admin' && typeof wocDashRender === 'function') {
+  if (can('wo_capex') && typeof wocDashRender === 'function') {
     html += mbSectionCardStart('wocapex', 'CapEx Watch', '<span id="mb-badge-wocapex">…</span>', '');
     html += '<div id="mb-dt-wocapex-shell"></div>';
     html += mbSectionCardEnd();
   }
 
   // Quotes card — admin only (v5.15, app-quote-tracking.js)
-  if (AppState.userRole === 'admin' && typeof qtDashRender === 'function') {
+  if (can('quote_tracking') && typeof qtDashRender === 'function') {
     html += mbSectionCardStart('quotes', 'Quotes', '<span id="mb-badge-quotes">…</span>', '');
     html += '<div id="mb-dt-quotes-shell"></div>';
     html += mbSectionCardEnd();
   }
 
   // Feature Req/Bugs section card — admin only, loaded after render
-  if (AppState.userRole === 'admin') {
+  if (can('feature_req_bugs')) {
     html += mbSectionCardStart('bugreports', 'Feature Req/Bugs', '<span id="mb-badge-bugreports">…</span>', '');
     html += '<div id="mb-dt-bug-reports-shell"></div>';
     html += mbSectionCardEnd();
@@ -468,31 +468,31 @@ function renderMorningBriefDesktop(body, dispatches, dateTasks, locTasks, today,
   }
 
   // Populate invoice run reminder (admin only)
-  if (AppState.userRole === 'admin' && typeof invRunReminderRender === 'function') invRunReminderRender('mb-invrun-shell');
+  if (can('invoicing') && typeof invRunReminderRender === 'function') invRunReminderRender('mb-invrun-shell');
 
   // Populate POs-needed reminder (admin only)
-  if (AppState.userRole === 'admin' && typeof poReminderRender === 'function') poReminderRender('mb-dt-po-shell');
+  if (can('purchase_orders') && typeof poReminderRender === 'function') poReminderRender('mb-dt-po-shell');
 
   // Populate PO dollar/expiration warnings (admin only)
-  if (AppState.userRole === 'admin' && typeof poWarningReminderRender === 'function') poWarningReminderRender('mb-dt-powarn-shell');
+  if (can('purchase_orders') && typeof poWarningReminderRender === 'function') poWarningReminderRender('mb-dt-powarn-shell');
 
   // Populate Quoted billing card (admin only, v5.01)
-  if (AppState.userRole === 'admin' && typeof qbDashboardRender === 'function') qbDashboardRender('mb-dt-qbilling-shell');
+  if (can('quoted_billing') && typeof qbDashboardRender === 'function') qbDashboardRender('mb-dt-qbilling-shell');
 
   // Populate NTE warnings card (admin only, v5.10)
-  if (AppState.userRole === 'admin' && typeof woNteDashRender === 'function') woNteDashRender('mb-dt-wonte-shell');
+  if (can('wo_nte') && typeof woNteDashRender === 'function') woNteDashRender('mb-dt-wonte-shell');
 
   // Populate CapEx watch card (admin only, v5.12)
-  if (AppState.userRole === 'admin' && typeof wocDashRender === 'function') wocDashRender('mb-dt-wocapex-shell');
+  if (can('wo_capex') && typeof wocDashRender === 'function') wocDashRender('mb-dt-wocapex-shell');
 
   // Populate quotes card (admin only, v5.15)
-  if (AppState.userRole === 'admin' && typeof qtDashRender === 'function') qtDashRender('mb-dt-quotes-shell');
+  if (can('quote_tracking') && typeof qtDashRender === 'function') qtDashRender('mb-dt-quotes-shell');
 
   // NTE badges on the dispatch rows (admin only, v5.11)
   if (typeof woNteBadgesFill === 'function') woNteBadgesFill(body);
 
   // Populate bug reports section (admin only)
-  if (AppState.userRole === 'admin' && typeof loadBugReports === 'function') {
+  if (can('feature_req_bugs') && typeof loadBugReports === 'function') {
     loadBugReports('mb-dt-bug-reports-shell', 'dashboard');
   }
 }

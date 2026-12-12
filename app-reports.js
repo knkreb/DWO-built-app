@@ -24,7 +24,7 @@ function closeReportSheet(e) {
 }
 
 function _renderReportStep1() {
-  var isAdmin = AppState.userRole === 'admin';
+  var isAdmin = can('reports'); // v5.26 module gate
   var body = document.getElementById('report-sheet-body'); if (!body) return;
   var html = '<div style="font-size:15px;font-weight:700;margin-bottom:16px">Select Report Type</div>';
   html += '<div style="display:flex;flex-direction:column;gap:10px">';

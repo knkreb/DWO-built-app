@@ -15,7 +15,7 @@
 var CO = { owner: null, entries: [], allocs: [], returned: [], quotes: {}, busy: false, token: 0, form: null };
 var CO_COL = '#0f766e';
 
-function coAdmin() { return AppState.userRole === 'admin'; }
+function coAdmin() { return can('carryover', 'edit'); } // v5.26 /* was: return AppState.userRole === 'admin' */
 function coOwnerOf(custId) {
   var c = (AppState.customers || []).find(function(x) { return x.id === custId; });
   return c ? (c.parent_customer_id || c.id) : null;
