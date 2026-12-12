@@ -3154,13 +3154,9 @@ function tbSelectWO(woId) {
 function tbCreateNewWO() {
   var title = prompt('New work order title:');
   if (!title) return;
-  var nextNum = parseInt(AppState.settings.wo_number_next||'26300');
-  var prefix = AppState.settings.wo_number_prefix||'P';
-  var woNum = prefix + nextNum;
-  AppState.settings.wo_number_next = String(nextNum+1);
-  sb.patchWhere('settings','key=eq.wo_number_next',{value:String(nextNum+1)});
-  sb.post('work_orders',{
-    wo_number: woNum, title: title, customer_id: TBState.pendingCustId,
+  /* v5.25.4 was: counter read, bumped before insert, number built here. MOVED TO the database trigger. */
+  woCreate({
+    title: title, customer_id: TBState.pendingCustId,
     form_mode: 'time_materials',
     status: (AppState.statuses.find(function(s){return s.num===7;})||{num:7}).num,
     origin: 'daily_review', created_by: AppState.userEmail, modified_by: AppState.userEmail
@@ -3168,8 +3164,8 @@ function tbCreateNewWO() {
     if (r.ok && r.data && r.data.length) {
       AppState.workOrders.push(r.data[0]);
       tbSelectWO(r.data[0].id);
-      showToast('WO ' + woNum + ' created');
-    }
+      showToast('WO ' + r.data[0].wo_number + ' created');
+    } else showToast('Could not create WO: ' + woCreateFailText(r));
   });
 }
 
@@ -3449,13 +3445,9 @@ function drAllocLoadWOs(tr, custId, selectedWoId) {
 function drAllocNewWOInline(tr, custId) {
   var title = prompt('New work order title:');
   if (!title) { tr.querySelector('.da-wo').value = ''; return; }
-  var nextNum = parseInt(AppState.settings.wo_number_next||'26300');
-  var prefix = AppState.settings.wo_number_prefix||'P';
-  var woNum = prefix + nextNum;
-  AppState.settings.wo_number_next = String(nextNum+1);
-  sb.patchWhere('settings','key=eq.wo_number_next',{value:String(nextNum+1)});
-  sb.post('work_orders',{
-    wo_number: woNum, title: title, customer_id: custId,
+  /* v5.25.4 was: counter read, bumped before insert, number built here. MOVED TO the database trigger. */
+  woCreate({
+    title: title, customer_id: custId,
     form_mode: 'time_materials',
     status: (AppState.statuses.find(function(s){return s.num===7;})||{num:7}).num,
     origin: 'daily_review', created_by: AppState.userEmail, modified_by: AppState.userEmail
@@ -3474,7 +3466,7 @@ function drAllocNewWOInline(tr, custId) {
       woSel.value = wo.id;
       showToast('WO ' + wo.wo_number + ' created');
       drAllocUpdateRemaining(DRState.tagStopIdx);
-    } else showToast('Error creating WO');
+    } else { showToast('Could not create WO: ' + woCreateFailText(r)); tr.querySelector('.da-wo').value = ''; }
   });
 }
 

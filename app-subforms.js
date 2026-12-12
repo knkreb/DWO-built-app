@@ -600,7 +600,7 @@ function _processDWOExcel(file){
       var msg='DWO Import Preview\n---------------------\n'+mainRows.length+' work orders total\n'+flaggedAdmin+' Admin Charge => Truck Stock\n'+flaggedTest+' test entries => skipped\n'+flaggedCust+' customer not matched => flagged\n\n'+hoursRows.length+' hours rows\n'+partsRows.length+' parts/services rows\n'+quotedRows.length+' quoted rows\n\nProceed with import?';
       if(!confirm(msg)){showToast('Import cancelled');return;}
       showToast('Importing... please wait');
-      var imported=0,skipped=0; var woIdMap={};
+      var imported=0,skipped=0; var woIdMap={}; var refusedWOs=[]; /* v5.25.4 */
       var doMainRow=function(i){
         if(i>=preview.length){doHoursRow(0);return;}
         var item=preview[i];
@@ -618,8 +618,8 @@ function _processDWOExcel(file){
         var completedRaw=row['Completed Date 36-0'];
         var completedDate=completedRaw&&completedRaw!=='Not Completed'?parseDate(completedRaw):null;
         var custId=item.isAdmin?(addCustRow&&addCustRow.id):(item.custMatch?item.custMatch.id:(addCustRow&&addCustRow.id));
-        sb.post('work_orders',{wo_number:item.woNumber,title:item.title||'Imported WO',customer_id:custId||null,customer_flag:item.flagCust,form_mode:mode,status:statusNum,po_number:po||null,work_description:null,completed_at:completedDate?new Date(completedDate).toISOString():null,flag_needs_po:importFlagPO||false,flag_needs_po_note:importFlagPO?'PO required — "need" detected in import':null,created_by:'DWO Import',modified_by:'DWO Import'}).then(function(r){
-          if(!r.ok||!r.data||!r.data.length){doMainRow(i+1);return;}
+        woCreate({wo_number:item.woNumber,title:item.title||'Imported WO',customer_id:custId||null,customer_flag:item.flagCust,form_mode:mode,status:statusNum,po_number:po||null,work_description:null,completed_at:completedDate?new Date(completedDate).toISOString():null,flag_needs_po:importFlagPO||false,flag_needs_po_note:importFlagPO?'PO required — "need" detected in import':null,created_by:'DWO Import',modified_by:'DWO Import'}).then(function(r){
+          if(!r.ok||!r.data||!r.data.length){refusedWOs.push(item.woNumber+': '+(r.errorText||'not saved'));doMainRow(i+1);return;} /* v5.25.4: the database refuses a number already in use or above the highest issued; listed in the summary, the rest still imports */
           var newId=r.data[0].id;
           sb.patch('work_orders',newId,{created_at:new Date(scheduledDate).toISOString(),modified_at:new Date(lastUpdate).toISOString()});
           var numKey=item.woNumber.replace(/^P/,'');
@@ -680,7 +680,7 @@ function _processDWOExcel(file){
       var doQuotedRow=function(i){
         if(i>=quotedRows.length){
           loadWorkOrders().then(function(){renderWOList();renderDesktopGrid();});
-          alert('Import Complete!\n---------------------\nWork Orders: '+imported+' imported, '+skipped+' skipped\nHours: '+hoursImported+' imported, '+hoursSkipped+' skipped\nParts/Svcs: '+partsImported+' imported, '+partsSkipped+' skipped\nQuoted: '+quotedImported+' imported, '+quotedSkipped+' skipped\n\nWOs with unmatched customers are flagged.');
+          alert('Import Complete!\n---------------------\nWork Orders: '+imported+' imported, '+skipped+' skipped\nHours: '+hoursImported+' imported, '+hoursSkipped+' skipped\nParts/Svcs: '+partsImported+' imported, '+partsSkipped+' skipped\nQuoted: '+quotedImported+' imported, '+quotedSkipped+' skipped\n\nWOs with unmatched customers are flagged.'+(refusedWOs.length?'\n\nRefused by the database ('+refusedWOs.length+'):\n'+refusedWOs.slice(0,15).join('\n')+(refusedWOs.length>15?'\n...and '+(refusedWOs.length-15)+' more':''):''));
           return;
         }
         var row=quotedRows[i];

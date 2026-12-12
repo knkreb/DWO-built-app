@@ -1,6 +1,6 @@
 // SHORT TERM DWO — app-core.js (clean - no nested template literals)
 
-const APP_VERSION = '5.25.3';
+const APP_VERSION = '5.25.4';
 
 const SUPABASE_URL = 'https://yrupnxlxgubfsjmptgxm.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_is9jKWo4fgjmWc4yvLuiFA_sfghUrrH';
@@ -844,7 +844,7 @@ function _goBackImpl() {
   var topLevel = ['screen-wo-list','screen-desktop','screen-mobile-truckstock','screen-mobile-timecard','screen-mobile-dailyreview','screen-settings-mobile'];
   if (prev === 'screen-wo-list') { showHeader(true,'Dynamiq',false); filterWOList(); }
   else if (prev === 'screen-desktop') { showHeader(true,'Dynamiq',false); if (typeof drRefreshHours === 'function') drRefreshHours(); }
-  else if (prev === 'screen-wo-detail') { showHeader(true, (AppState.currentWO && AppState.currentWO.wo_number) || 'WO', true); renderWODetail(AppState.currentWO); }
+  else if (prev === 'screen-wo-detail') { showHeader(true, (AppState.currentWO && woNumLabel(AppState.currentWO)) || 'WO', true); renderWODetail(AppState.currentWO); }
   else if (prev === 'screen-mobile-truckstock') { showHeader(true,'Truck Stock',true); renderMobileTSList(); }
   else if (prev === 'screen-mobile-timecard') { showHeader(true,'Timecard',true); renderMobileTimecard(); }
   else if (prev === 'screen-mobile-dailyreview') { showHeader(true,'Field Travel Log',true); if (typeof mdrRefreshHours === 'function') mdrRefreshHours(); }
@@ -952,7 +952,7 @@ function filterWOList() {
     var borderColor = isQuoted ? '#b45309' : st.color;
     return '<div style="background:var(--surface);border-left:4px solid '+borderColor+';border-radius:0 var(--radius) var(--radius) 0;padding:12px 14px;margin-bottom:8px;cursor:pointer;'+(isLocked?'opacity:0.6':'')+'" onclick="openWODetail(\''+wo.id+'\')">'
       + '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px">'
-      + '<span style="font-weight:700;font-size:15px;color:var(--text-primary);flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+escHtml(wo.wo_number)+(wo.title?' — '+escHtml(wo.title):'')+'</span>'
+      + '<span style="font-weight:700;font-size:15px;color:var(--text-primary);flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+escHtml(woNumLabel(wo))+(wo.title?' — '+escHtml(wo.title):'')+'</span>'
       + '<div style="display:flex;align-items:center;gap:5px;flex-shrink:0;margin-left:8px">'
       + (isQuoted?'<span style="font-size:10px;font-weight:600;padding:2px 7px;border-radius:10px;background:#fef3c7;color:#b45309;border:1px solid #b45309">QUOTED</span>':'')
       + '<span style="font-size:11px;font-weight:600;padding:3px 10px;border-radius:10px;background:'+st.color+';color:#fff">'+escHtml(st.name)+'</span>'
@@ -982,7 +982,7 @@ function openWODetail(id) {
     AppState.lineItems    = results[1].ok ? results[1].data||[] : [];
     AppState.quotedLines  = results[2].ok ? results[2].data||[] : [];
     renderWODetail(wo);
-    var headerTitle = wo.wo_number + (wo.title ? ' — ' + wo.title : '');
+    var headerTitle = woNumLabel(wo) + (wo.title ? ' — ' + wo.title : '');
     pushScreen('screen-wo-detail', headerTitle);
   });
 }
@@ -1057,7 +1057,7 @@ function renderWODetail(wo) {
   if (AppState.deviceMode === 'mobile') {
     // Mobile: WO number + title + customer + status
     out += '<div style="padding:8px 0 6px;border-bottom:1px solid var(--border);margin-bottom:6px">';
-    out += '<div style="font-size:14px;font-weight:700;color:var(--header-bg)">'+escHtml(wo.wo_number)+(wo.title?' — '+escHtml(wo.title):'')+'</div>';
+    out += '<div style="font-size:14px;font-weight:700;color:var(--header-bg)">'+escHtml(woNumLabel(wo))+(wo.title?' — '+escHtml(wo.title):'')+'</div>';
     out += '<div style="font-size:13px;color:var(--text-muted);margin-top:2px">'+escHtml(cust)+'</div>';
     out += '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:6px">';
     out += '<span class="badge" style="background:'+st.color+';font-size:11px;padding:3px 8px">'+String(wo.status).padStart(2,'0')+' '+st.name+'</span>';
@@ -1066,7 +1066,7 @@ function renderWODetail(wo) {
     out += '</div></div>';
   } else {
     // Desktop: full header fields
-    out += '<div class="field-group" style="border-bottom:1px solid var(--border);padding-bottom:6px;margin-bottom:2px"><div style="display:flex;align-items:baseline;gap:10px"><span style="font-size:15px;font-weight:700;color:var(--header-bg)">'+escHtml(wo.wo_number)+'</span><span style="font-size:15px;font-weight:600">'+escHtml(wo.title||'')+'</span></div><div style="font-size:13px;color:var(--text-muted);margin-top:2px">'+escHtml(cust)+'</div></div>';
+    out += '<div class="field-group" style="border-bottom:1px solid var(--border);padding-bottom:6px;margin-bottom:2px"><div style="display:flex;align-items:baseline;gap:10px"><span style="font-size:15px;font-weight:700;color:var(--header-bg)">'+escHtml(woNumLabel(wo))+'</span><span style="font-size:15px;font-weight:600">'+escHtml(wo.title||'')+'</span></div><div style="font-size:13px;color:var(--text-muted);margin-top:2px">'+escHtml(cust)+'</div></div>';
     out += '<div class="field-group"><div class="field-label">Billing Type</div><div class="field-value">'+(wo.form_mode==='quoted'?'Quoted'+(wo.quoted_amount?' &middot; $'+parseFloat(wo.quoted_amount).toFixed(2):''):'T&M')+(typeof qbOkChip==='function'?qbOkChip(wo):'')+'</div></div>';
     out += '<div class="field-group"><div class="field-label">Status</div><div class="field-value"><span class="badge" style="background:'+st.color+';font-size:11px;padding:2px 7px">'+String(wo.status).padStart(2,'0')+' '+st.name+'</span></div></div>';
     out += '<div class="field-group"><div class="field-label">PO #</div><div class="field-value">'+(wo.po_number||'---')+'</div></div>';
@@ -1312,16 +1312,16 @@ function _doSetWOStatus(wo, num, updates, toCat, fromCat) {
 // NEW / EDIT WO
 function openNewWO() {
   AppState.editingWOId = null; AppState.currentWO = null;
-  var nextNum = parseInt(AppState.settings.wo_number_next||'26300');
-  var prefix = AppState.settings.wo_number_prefix||'P';
-  var woNum = prefix+nextNum;
-  // Note: counter is NOT incremented here — it increments only on successful save
+  /* v5.25.4 was: var nextNum = parseInt(AppState.settings.wo_number_next||'26300'); var prefix = AppState.settings.wo_number_prefix||'P'; var woNum = prefix+nextNum;
+     MOVED TO the database (trigger trg_wo_number_assign) — v5.25.4 — 2026-12-12; the number is assigned when the row is saved, so no number is shown before saving. */
   document.getElementById('f-title').value = '';
   document.getElementById('f-form-mode').value = 'time_materials';
   if (typeof qbFillFormFields === 'function') qbFillFormFields(null); // v5.01 quoted billing fields
   document.getElementById('f-po-number').value = '';
   document.getElementById('f-work-description').value = '';
-  document.getElementById('f-wo-number').value = woNum;
+  /* v5.25.4 was: document.getElementById('f-wo-number').value = woNum; */
+  document.getElementById('f-wo-number').value = 'Number assigned when saved';
+  var _woNumRow = document.getElementById('f-wo-number-row'); if (_woNumRow) _woNumRow.style.display = '';
   document.getElementById('f-customer-input').value = '';
   document.getElementById('f-customer-id').value = '';
   if (typeof poFieldSetMode==='function') poFieldSetMode('text');
@@ -1340,7 +1340,7 @@ function openNewWO() {
   if (closeBtn && AppState.deviceMode === 'mobile') closeBtn.textContent = 'Save & Open WO';
   else if (closeBtn) closeBtn.innerHTML = 'Save &amp; Close';
   if (stayBtn) stayBtn.style.display = AppState.deviceMode === 'mobile' ? 'none' : '';
-  pushScreen('screen-wo-form', 'New WO - '+woNum);
+  pushScreen('screen-wo-form', 'New WO'); /* v5.25.4 was: 'New WO - '+woNum */
 }
 
 function setWOFlag(flagKey, noteKey, label) {
@@ -2099,13 +2099,14 @@ function openEditWO() {
   if (typeof qbFillFormFields === 'function') qbFillFormFields(wo); // v5.01 quoted billing fields
   document.getElementById('f-po-number').value = wo.po_number||'';
   document.getElementById('f-work-description').value = wo.work_description||'';
-  document.getElementById('f-wo-number').value = wo.wo_number;
+  document.getElementById('f-wo-number').value = woNumLabel(wo);
+  var _woNumRowE = document.getElementById('f-wo-number-row'); if (_woNumRowE) _woNumRowE.style.display = 'none'; /* v5.25.4: row only shows on a new work order */
   if (typeof woStatusFieldFill === 'function') woStatusFieldFill(wo); // v5.02: Status shows the live status on Edit
   if (typeof poFieldSetMode==='function') {
     if (wo.purchase_order_id) poFieldSetMode('picker', wo.purchase_order_id);
     else poFieldSetMode('text');
   }
-  pushScreen('screen-wo-form', 'Edit '+wo.wo_number);
+  pushScreen('screen-wo-form', 'Edit '+woNumLabel(wo));
 }
 
 function saveWO(saveMode) {
@@ -2158,7 +2159,7 @@ function saveWO(saveMode) {
       } else showToast('Error saving');
     });
   } else {
-    var woNum = document.getElementById('f-wo-number').value;
+    /* v5.25.4 was: var woNum = document.getElementById('f-wo-number').value;  (number now comes from the saved row) */
     var custForNewWO = AppState.customers.find(function(c){ return c.id===custId; });
     var _workReadySt = AppState.statuses.find(function(s){ return s.name === 'Work Ready'; });
     var defaultStatusNum = _workReadySt ? _workReadySt.num : 6;
@@ -2168,13 +2169,11 @@ function saveWO(saveMode) {
     var _qbNew = {};
     var _qbErrNew = (typeof qbReadFormFields === 'function') ? qbReadFormFields(_qbNew, null) : '';
     if (_qbErrNew) { showToast(_qbErrNew); return; }
-    sb.post('work_orders',Object.assign({wo_number:woNum,title:title,customer_id:custId,customer_flag:flag,form_mode:formMode,po_number:po||null,purchase_order_id:poTrackedId,work_description:desc||null,status:selectedStatusNum,flag_needs_po:newWOFlagPO||false,flag_needs_po_note:autoFlagPO?'PO required — "need" detected':null,created_by:AppState.userEmail,modified_by:AppState.userEmail},_qbNew))
+    woCreate(Object.assign({title:title,customer_id:custId,customer_flag:flag,form_mode:formMode,po_number:po||null,purchase_order_id:poTrackedId,work_description:desc||null,status:selectedStatusNum,flag_needs_po:newWOFlagPO||false,flag_needs_po_note:autoFlagPO?'PO required — "need" detected':null,created_by:AppState.userEmail,modified_by:AppState.userEmail},_qbNew))
     .then(function(r){
       if(r.ok&&r.data&&r.data.length){
-        // Increment WO counter only after confirmed successful save
-        var savedNum = parseInt(AppState.settings.wo_number_next||'26300');
-        sb.patchWhere('settings','key=eq.wo_number_next',{value:String(savedNum+1)});
-        AppState.settings.wo_number_next = String(savedNum+1);
+        /* v5.25.4 was: the counter was bumped here with a separate settings update; the database now issues the number inside the insert. */
+        var woNum = r.data[0].wo_number;
         // Attach customer object so grid shows name immediately
         var newWO = Object.assign({},r.data[0],{customers:cust});
         AppState.workOrders.push(newWO);
@@ -2189,7 +2188,7 @@ function saveWO(saveMode) {
         } else {
           goBack(); // go back to grid
         }
-      } else showToast('Error creating work order '+woNum+' — please try again');
+      } else showToast('Could not create work order: '+woCreateFailText(r)); /* v5.25.4 was: 'Error creating work order '+woNum+' — please try again' */
     });
   }
 }
@@ -2429,7 +2428,7 @@ function renderDesktopGrid() {
     var isLocked = isProcessedStatus(wo.status);
     return '<tr style="background:'+(isLocked?'var(--bg)':st.color+'33')+';opacity:'+(isLocked?'0.55':'1')+'"'+(selected?' class="selected"':'')+' onclick="desktopRowClick(event,\''+wo.id+'\')">'
       + '<td class="cb-col" onclick="event.stopPropagation()"><input type="checkbox"'+(selected?' checked':'')+' onchange="toggleRowSelect(\''+wo.id+'\',this.checked)"></td>'
-      + '<td><strong>'+wo.wo_number+'</strong>'+(wo.origin==='timecard'?'<span title="Created from timecard" style="margin-left:5px;font-size:10px;background:#e67e2222;color:#e67e22;border:1px solid #e67e22;border-radius:3px;padding:1px 4px;font-weight:700">⚠ TC</span>':'')+' '+(showPOBadge?'<span style="font-size:10px;background:#c0392b22;color:var(--danger);border:1px solid var(--danger);border-radius:3px;padding:1px 4px;font-weight:700">PO?</span>':'')+flagBadgeHtml+'</td>'
+      + '<td><strong>'+escHtml(woNumLabel(wo))+'</strong>'+(wo.origin==='timecard'?'<span title="Created from timecard" style="margin-left:5px;font-size:10px;background:#e67e2222;color:#e67e22;border:1px solid #e67e22;border-radius:3px;padding:1px 4px;font-weight:700">⚠ TC</span>':'')+' '+(showPOBadge?'<span style="font-size:10px;background:#c0392b22;color:var(--danger);border:1px solid var(--danger);border-radius:3px;padding:1px 4px;font-weight:700">PO?</span>':'')+flagBadgeHtml+'</td>'
       + '<td>'+escHtml(cust)+'</td>'
       + '<td>'+escHtml(wo.title)+'</td>'
       + '<td><span class="badge" style="background:'+st.color+'">'+String(wo.status).padStart(2,'0')+' '+st.name+'</span></td>'
@@ -2595,7 +2594,7 @@ function renderExportReviewGrid() {
     var pillBg = r.status==='ready' ? '#27ae6022' : r.status==='caution' ? '#e67e2222' : '#c0392b22';
     var pillColor = r.status==='ready' ? 'var(--success)' : r.status==='caution' ? '#e67e22' : 'var(--danger)';
     html += '<tr style="border-bottom:1px solid var(--border)">';
-    html += '<td style="padding:9px 10px;font-weight:600;white-space:nowrap">'+wo.wo_number+'</td>';
+    html += '<td style="padding:9px 10px;font-weight:600;white-space:nowrap">'+escHtml(woNumLabel(wo))+'</td>';
     html += '<td style="padding:9px 10px;max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+escHtml(custName(wo))+'</td>';
     html += '<td style="padding:9px 10px;color:var(--text-secondary);max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+escHtml(wo.title)+'</td>';
     html += '<td style="padding:9px 10px"><span style="display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:600;padding:3px 9px;border-radius:20px;background:'+pillBg+';color:'+pillColor+'">'+r.label+'</span></td>';
@@ -2994,7 +2993,7 @@ function rcLiveWOOptions(selectedId, custId) {
     return true;
   });
   wos.forEach(function(w) {
-    opts += '<option value="'+w.id+'"'+(w.id===selectedId?' selected':'')+'>'+escHtml(w.wo_number+' — '+w.title)+'</option>';
+    opts += '<option value="'+w.id+'"'+(w.id===selectedId?' selected':'')+'>'+escHtml(woNumLabel(w)+' — '+w.title)+'</option>';
   });
   return opts;
 }
@@ -4092,7 +4091,7 @@ function renderMobileTSList() {
   } else {
     tsWOs.forEach(function(wo) {
       html += '<div onclick="mobileOpenTSWO(\''+wo.id+'\')" style="background:var(--bg);border:1px solid var(--border);border-radius:var(--radius);padding:12px;margin-bottom:8px;cursor:pointer">';
-      html += '<div style="font-size:13px;font-weight:600">'+escHtml(wo.wo_number)+'</div>';
+      html += '<div style="font-size:13px;font-weight:600">'+escHtml(woNumLabel(wo))+'</div>';
       html += '<div style="font-size:12px;color:var(--text-secondary);margin-top:2px">'+escHtml(wo.title)+'</div>';
       html += '</div>';
     });
@@ -4105,7 +4104,7 @@ function renderMobileTSList() {
 function showTSBanner(wo) {
   var banner = document.getElementById('parts-wo-banner');
   if (!banner || !wo) return;
-  banner.textContent = 'PO # ' + wo.wo_number + ' \u2014 ' + wo.title;
+  banner.textContent = 'PO # ' + woNumLabel(wo) + ' \u2014 ' + wo.title;
   banner.style.display = 'block';
   banner.style.fontSize = '18px';
 }
@@ -4129,7 +4128,7 @@ function renderTruckStock() {
   var el = document.getElementById('truck-stock-list'); if(!el) return;
   if(!tsWOs.length){el.innerHTML='<div class="empty-state"><div class="empty-state-icon">T</div><h3>No truck stock entries</h3></div>';return;}
   el.innerHTML = tsWOs.map(function(wo){
-    return '<div class="entry-card entry-type-border-orange" style="margin:0 0 8px;cursor:pointer" onclick="openTSWO(\''+wo.id+'\')"><div class="entry-card-header"><div><strong>'+wo.wo_number+'</strong> <span style="font-size:13px;color:var(--text-muted)">'+escHtml(wo.title)+'</span></div><span class="badge" style="background:#f5d5a0">PO: '+wo.wo_number+'</span></div></div>';
+    return '<div class="entry-card entry-type-border-orange" style="margin:0 0 8px;cursor:pointer" onclick="openTSWO(\''+wo.id+'\')"><div class="entry-card-header"><div><strong>'+escHtml(woNumLabel(wo))+'</strong> <span style="font-size:13px;color:var(--text-muted)">'+escHtml(wo.title)+'</span></div><span class="badge" style="background:#f5d5a0">PO: '+wo.wo_number+'</span></div></div>';
   }).join('');
 }
 
@@ -4143,7 +4142,7 @@ function openTSWO(id) {
     // Show WO number prominently as PO reference
     /* MOVED TO showTSBanner() — v5.07 — 2026-10-21
     var banner = document.getElementById('parts-wo-banner');
-    if (banner) { banner.textContent = 'PO # ' + wo.wo_number + ' — ' + wo.title; banner.style.display = 'block'; }
+    if (banner) { banner.textContent = 'PO # ' + woNumLabel(wo) + ' — ' + wo.title; banner.style.display = 'block'; }
     */
     showTSBanner(wo);
     openPartsList();
@@ -4163,25 +4162,26 @@ function createTruckStockWO() {
   var title = 'Truck Stock - '+name+' '+today.toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'});
   var existing = AppState.workOrders.find(function(w){ return w.title===title&&!w.customer_id; });
   if (existing) { openTSWO(existing.id); return; }
-  var nextNum = parseInt(AppState.settings.wo_number_next||'26300');
-  var prefix = AppState.settings.wo_number_prefix||'P';
-  var woNum = prefix+nextNum;
-  sb.patchWhere('settings','key=eq.wo_number_next',{value:String(nextNum+1)});
-  AppState.settings.wo_number_next = String(nextNum+1);
+  /* v5.25.4 was: counter read and bumped here, number built in the browser. MOVED TO the database trigger. */
   var _tsSt = getStatusByKey('completed') || (AppState.statuses||[]).filter(function(x){return x.category==='completed';})[0];
   if (!_tsSt) { showToast('No Completed status is set up'); return; }
-  sb.post('work_orders',{wo_number:woNum,title:title,customer_id:null,customer_flag:false,form_mode:'time_materials',status:_tsSt.num,po_number:woNum,work_description:'Truck Stock',created_by:AppState.userEmail,modified_by:AppState.userEmail})
+  woCreate({title:title,customer_id:null,customer_flag:false,form_mode:'time_materials',status:_tsSt.num,work_description:'Truck Stock',created_by:AppState.userEmail,modified_by:AppState.userEmail})
   .then(function(r){
     if(r.ok&&r.data&&r.data.length){
-      loadWorkOrders().then(function(){
-        AppState.currentWO = AppState.workOrders.find(function(w){return w.wo_number===woNum;})||r.data[0];
+      var woNum = r.data[0].wo_number;
+      // Truck Stock keeps po_number equal to the work order number: written straight after the insert, from the saved row (v5.25.4)
+      return sb.patch('work_orders', r.data[0].id, {po_number:woNum}).then(function(pr){
+        if (!pr.ok) { try { console.error('[DWO] Truck Stock po_number patch failed', woNum, pr.status); } catch(e){} showToast('Truck Stock '+woNum+' created, but its PO number could not be set — open it and re-save'); }
+        return loadWorkOrders();
+      }).then(function(){
+        AppState.currentWO = AppState.workOrders.find(function(w){return w.id===r.data[0].id;})||r.data[0];
         AppState.hoursEntries=[]; AppState.lineItems=[]; AppState.quotedLines=[];
         AppState._isTruckStockEntry = true;
         showToast('Created '+woNum+' - use as PO with vendor');
         showTSBanner(AppState.currentWO); // v5.07
         openPartsList();
       });
-    } else showToast('Error creating truck stock WO');
+    } else showToast('Could not create truck stock WO: '+woCreateFailText(r));
   });
 }
 
@@ -5062,7 +5062,7 @@ function onURIWOSearch(val, idx) {
 
   // Search in-memory first
   var memMatches = AppState.workOrders.filter(function(w) {
-    return w.wo_number.toUpperCase().indexOf(q.toUpperCase()) === 0 ||
+    return (w.wo_number||'').toUpperCase().indexOf(q.toUpperCase()) === 0 ||
            (w.title||'').toUpperCase().indexOf(q.toUpperCase()) >= 0;
   }).slice(0, 8);
 
@@ -5073,10 +5073,10 @@ function onURIWOSearch(val, idx) {
     }
     var html = '';
     wos.forEach(function(wo) {
-      html += '<div onclick="onURIWOSelect('+idx+',\''+wo.id+'\',\''+escHtml(wo.wo_number)+'\',\''+escHtml((wo.title||'').replace(/'/g,"\\\'"))+'\')" '
+      html += '<div onclick="onURIWOSelect('+idx+',\''+wo.id+'\',\''+escHtml(wo.wo_number||'')+'\',\''+escHtml((wo.title||'').replace(/'/g,"\\\'"))+'\')" '
         + 'style="padding:5px 8px;font-size:11px;cursor:pointer;border-bottom:1px solid var(--border)" '
         + 'onmouseover="this.style.background=\'var(--surface-1)\'" onmouseout="this.style.background=\'\'">'
-        + '<strong>' + escHtml(wo.wo_number) + '</strong> — ' + escHtml(wo.title||'') + '</div>';
+        + '<strong>' + escHtml(woNumLabel(wo)) + '</strong> — ' + escHtml(wo.title||'') + '</div>';
     });
     listEl.innerHTML = html;
   }
@@ -5252,7 +5252,7 @@ function renderURIPostImport(woIds) {
     if (!wo || !wo.flag_needs_paperwork) return;
     var cust = getCustName(wo.customers)||'';
     html += '<div style="display:flex;align-items:center;justify-content:space-between;padding:8px 0;border-bottom:1px solid #e67e2233">'
-      + '<span style="font-size:13px"><strong>'+wo.wo_number+'</strong> '+escHtml(cust)+' — '+escHtml(wo.title||'')+'</span>'
+      + '<span style="font-size:13px"><strong>'+escHtml(woNumLabel(wo))+'</strong> '+escHtml(cust)+' — '+escHtml(wo.title||'')+'</span>'
       + '<div style="display:flex;gap:6px">'
       + '<button style="font-size:12px;padding:4px 10px;border:1px solid var(--success);border-radius:3px;background:#27ae6022;color:var(--success);cursor:pointer" onclick="clearURIPaperworkFlag(\''+woId+'\',this)">Yes — clear flag</button>'
       + '<button style="font-size:12px;padding:4px 10px;border:1px solid var(--text-muted);border-radius:3px;color:var(--text-muted);cursor:pointer" onclick="this.closest(\'div[style]\').remove()">Leave flag</button>'
@@ -5296,7 +5296,7 @@ function renderSettings(containerId) {
   var bRows=[['rate_hours','Rate - Hours ($/hr)'],['rate_hour_helper','Rate - Hour-Helper ($/hr)'],['rate_hour_overtime','Rate - Hour-Overtime ($/hr)'],['default_margin','Default Margin']];
   html += '<div class="settings-block"><div class="settings-block-header open" onclick="toggleSettingsBlock(this)"><span class="settings-block-title">Business Rules</span><span class="settings-block-chevron">v</span></div><div class="settings-block-body open">';
   bRows.forEach(function(r){ html += '<div class="settings-row"><div class="settings-row-label">'+r[1]+'</div><input class="settings-row-input" type="number" step="0.01" value="'+(AppState.settings[r[0]]||'')+'" onchange="saveSetting(\''+r[0]+'\',this.value)"></div>'; });
-  html += '<div class="settings-row"><div class="settings-row-label">Next WO Number</div><input class="settings-row-input" type="number" value="'+(AppState.settings.wo_number_next||'')+'" onchange="saveSetting(\'wo_number_next\',this.value)"></div>';
+  html += '<div class="settings-row"><div class="settings-row-label">Next WO Number</div><input class="settings-row-input wo-next-number-input" type="number" value="'+(AppState.settings.wo_number_next||'')+'" onchange="saveSetting(\'wo_number_next\',this.value)"></div>';
   html += '<div class="settings-row"><div class="settings-row-label">Team Member Default</div><input class="settings-row-input" type="text" value="'+(AppState.settings.team_member_default||'')+'" onchange="saveSetting(\'team_member_default\',this.value)"></div>';
   html += '</div></div>';
   html += '<div class="settings-block"><div class="settings-block-header open" onclick="toggleSettingsBlock(this)"><span class="settings-block-title">Default Technician (this device)</span><span class="settings-block-chevron">v</span></div><div class="settings-block-body open">';
@@ -5596,7 +5596,7 @@ function renderSettings(containerId) {
     html += '</div>';
   }
 
-  el.innerHTML = html;
+  el.innerHTML = html; if (typeof woRefreshNextNumberBox==='function') woRefreshNextNumberBox(); /* v5.25.4: show the live counter */
   if (activeTab === 'audit' && typeof initAuditLogTab === 'function') initAuditLogTab();
   if (activeTab === 'permissions' && typeof initPermissionsTab === 'function') initPermissionsTab(); /* v5.25 */
 }
@@ -5677,7 +5677,12 @@ function saveSetting(key,value){
   var v=String(value), label=key.replace(/_/g,' ');
   function done(r){
     if(r&&r.ok){AppState.settings[key]=v;showToast(label+' saved');}
-    else showToast('Error saving '+label);
+    else {
+      /* v5.25.4: the database refuses a Next WO Number at or below the highest number in use; show its message and put the live value back */
+      var _m = (r&&r.data&&r.data.message)?r.data.message:'';
+      showToast(_m ? (label+' not saved: '+_m) : ('Error saving '+label));
+      if (key==='wo_number_next' && typeof woRefreshNextNumberBox==='function') woRefreshNextNumberBox();
+    }
   }
   sb.patchWhere('settings','key=eq.'+key,{value:v}).then(function(r){
     // PATCH returns the updated rows; an empty array means the row does not exist yet, so create it
@@ -7341,7 +7346,7 @@ function renderMobileTimecard(){
         var typeName = (e.hours_types && e.hours_types.name)||'';
         html += '<div style="background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:10px 12px;margin-bottom:6px;display:flex;align-items:center;justify-content:space-between" onclick="tcMobileEditEntry(\''+e.id+'\')">';
         html += '<div style="flex:1;min-width:0">';
-        html += '<div style="font-size:13px;font-weight:600">'+(wo?escHtml(wo.wo_number):'&#8212;')+' <span style="font-size:12px;color:var(--text-muted)">'+escHtml(cust)+'</span></div>';
+        html += '<div style="font-size:13px;font-weight:600">'+(wo?escHtml(woNumLabel(wo)):'&#8212;')+' <span style="font-size:12px;color:var(--text-muted)">'+escHtml(cust)+'</span></div>';
         html += '<div style="font-size:12px;color:var(--text-muted)">'+(wo?escHtml(wo.title||''):'')+(typeName?' &middot; '+escHtml(typeName):'')+'</div>';
         html += '</div>';
         html += '<div style="text-align:right;flex-shrink:0;margin-left:8px">';
@@ -7567,14 +7572,14 @@ function selectTCCustomer(id, name) {
   document.getElementById('tc-customer-list').style.display = 'none';
   var wos = AppState.workOrders.filter(function(w) {
     return w.active!==false && w.customer_id===id && isLiveStatus(w.status);
-  }).sort(function(a,b){ return b.wo_number.localeCompare(a.wo_number); });
+  }).sort(function(a,b){ return (b.wo_number||'').localeCompare(a.wo_number||''); });
   var woSection = document.getElementById('tc-wo-section');
   var woList = document.getElementById('tc-wo-list');
   var woHtml = '<div style="display:flex;flex-direction:column;gap:4px;max-height:160px;overflow-y:auto">';
   wos.forEach(function(w) {
     var st = getStatus(w.status);
     woHtml += '<div class="tc-wo-option" onclick="selectTCWO(\''+w.id+'\')" data-woid="'+w.id+'">'
-      + '<strong>'+w.wo_number+'</strong> '
+      + '<strong>'+escHtml(woNumLabel(w))+'</strong> '
       + '<span class="badge" style="background:'+st.color+';font-size:10px;padding:1px 5px">'+String(w.status).padStart(2,'0')+' '+st.name+'</span> '
       + escHtml(w.title||'')
       + '</div>';
@@ -7661,11 +7666,9 @@ function saveTCEntry() {
     var title = document.getElementById('tc-wo-title') ? document.getElementById('tc-wo-title').value.trim() : '';
     if (!title) { showToast('WO title is required'); return; }
     var custId = AppState._tcNewWOCustId;
-    var nextNum = parseInt(AppState.settings.wo_number_next||'26300');
-    var prefix = AppState.settings.wo_number_prefix||'P';
-    var woNum = prefix + nextNum;
-    sb.post('work_orders', {
-      wo_number: woNum, title: title, customer_id: custId,
+    /* v5.25.4 was: counter read, number built here and counter bumped after save. MOVED TO the database trigger. */
+    woCreate({
+      title: title, customer_id: custId,
       form_mode: 'time_materials',
       status: (AppState.statuses.find(function(s){return s.name==='07 In Progress'||s.num===7;})||{num:7}).num,
       origin: 'timecard', created_by: AppState.userEmail, modified_by: AppState.userEmail
@@ -7673,11 +7676,8 @@ function saveTCEntry() {
       if (r.ok && r.data && r.data.length) {
         var newWO = r.data[0];
         AppState.workOrders.push(newWO);
-        sb.patchWhere('settings','key=eq.wo_number_next',{value:String(nextNum+1)}).then(function(){
-          AppState.settings.wo_number_next = String(nextNum+1);
-        });
         postEntry(newWO.id, newWO);
-      } else showToast('Error creating work order');
+      } else showToast('Could not create work order: '+woCreateFailText(r));
     });
   } else {
     var woId = AppState._tcSelectedWOId;

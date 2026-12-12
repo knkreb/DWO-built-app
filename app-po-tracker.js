@@ -408,24 +408,20 @@ function poSyncAccounts(poId, acctIds) {
 }
 
 function poCreateLockedWO(poId, custId, title, formMode) {
-  var nextNum = parseInt(AppState.settings.wo_number_next || '26300', 10);
-  var prefix = AppState.settings.wo_number_prefix || 'P';
-  var woNum = prefix + nextNum;
+  /* v5.25.4 was: counter read, number built here and counter bumped after save. MOVED TO the database trigger. */
   var po = poGet(poId);
   var cust = AppState.customers.find(function(c) { return c.id === custId; });
   var _workReadySt = AppState.statuses.find(function(s) { return s.name === 'Work Ready'; });
   var statusNum = _workReadySt ? _workReadySt.num : 6;
-  return sb.post('work_orders', {
-    wo_number: woNum, title: title, customer_id: custId, customer_flag: cust && cust.qbo_customer_id === 'SYSTEM',
+  return woCreate({
+    title: title, customer_id: custId, customer_flag: cust && cust.qbo_customer_id === 'SYSTEM',
     form_mode: formMode, po_number: po ? po.po_number : null, purchase_order_id: poId, status: statusNum,
     created_by: AppState.userEmail, modified_by: AppState.userEmail
   }).then(function(r) {
-    if (!r.ok || !r.data || !r.data.length) { showToast('PO saved, but the work order could not be created'); return; }
+    if (!r.ok || !r.data || !r.data.length) { showToast('PO saved, but the work order could not be created: ' + woCreateFailText(r)); return; }
     var newWO = Object.assign({}, r.data[0], { customers: cust });
+    var woNum = newWO.wo_number;
     AppState.workOrders.push(newWO);
-    var savedNum = nextNum;
-    sb.patchWhere('settings', 'key=eq.wo_number_next', { value: String(savedNum + 1) });
-    AppState.settings.wo_number_next = String(savedNum + 1);
     return sb.patch('purchase_orders', poId, { locked: true, locked_work_order_id: newWO.id, modified_by: AppState.userEmail }).then(function(r2) {
       if (r2.ok) {
         var idx = AppState.purchaseOrders.findIndex(function(p) { return p.id === poId; });
