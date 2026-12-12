@@ -1,6 +1,6 @@
 # Spec — Roles and Permissions, Slice 3: Enforcement, QuickBooks Gate, Settings Split
 
-**Target version:** v5.26 (was v5.25 before the close-anonymous-access fix took v5.24; use the next free number; `git fetch` and check `CHANGELOG.md` first) · **Requires:** slice 2 (v5.25) deployed and QC-passed · **Written:** 2026-11-08 · **Status:** corrected 2026-11-11 after the cross-module review; awaiting Kevin's "okay to build"
+**Target version:** v5.26 (was v5.25 before the close-anonymous-access fix took v5.24; use the next free number; `git fetch` and check `CHANGELOG.md` first) · **Requires:** slice 2 (v5.25) deployed and QC-passed · **Written:** 2026-11-08 · **Status:** corrected 2026-11-11 after the cross-module review; awaiting Kevin's "okay to build" · **Updated 2026-12-12:** vendor read for technicians (4.7), database block on cancelling a PO-locked work order (4.8), What this touches (section 12)
 **Design doc:** DWO Roles and Permissions Slices 2 and 3 Build Doc (Claude Docs) · **Previous:** `docs/specs/slice-2-modules-templates-grid.md`
 
 > Claude Code: read this whole file, and the slice 2 spec, before touching code. Do not write or deploy anything until Kevin says the exact phrase **"okay to build"**. This slice changes who can read and write production data, so work in the order in section 3 and stop for Kevin's go-ahead at each gate. Diagnose first (SQL, then code). Run `node --check` on every changed JS file. Bump `APP_VERSION` and cache busters.
@@ -140,6 +140,27 @@ These are places where the Field Tech template and the current screens may colli
 ### 4.6 Rollback
 
 `v5.26_rls_rollback.sql` restores `v5.26_policies_before.sql`. Test it on a database branch before the production run, or have Kevin review it line by line if no branch is available.
+
+### 4.7 Vendor list for technicians (Kevin, 2026-12-12)
+
+The parts form reads vendor names from `vendors`, and Field Tech has `vendors` = none. This overrides the 4.3 SELECT rule for that one table:
+
+- `vendors` SELECT: `has_module('vendors','view') or has_module('work_orders','view')`.
+- `vendors` INSERT and UPDATE stay at `has_module('vendors','edit')`. `vendor_invoices`, `vendor_import_history` and `vendor_export_history` stay as in 4.3.
+- The Vendors screen stays hidden for Field Tech.
+- The whole vendor row (name, company, email, email domain) becomes readable to anyone with `work_orders` view. It holds no dollar amounts.
+- **App safeguard:** if the vendor list failed to load or does not contain the line's vendor, saving an edited parts line keeps the stored `vendor_id`; it is never blanked. Applies to the phone form (`app-subforms.js`, `editLineItem` / `saveLineItem`) and the desktop row (`app-desktop-parts.js`). A user clearing the vendor on purpose with the list loaded still works.
+
+### 4.8 Database block: cancelling a PO-locked work order (Kevin, 2026-12-12)
+
+Today this lock is app-only. The locked list is loaded at startup only for admins on desktop (`initDesktop`), otherwise only after a PO list is opened in that session, so most phones and technicians do not have it (from reading the code, not tested).
+
+- A `before update of status` trigger on `work_orders`: when the status changes into a status whose `wo_statuses.category` is `cancelled`, and an active, locked `purchase_orders` row has `locked_work_order_id` = this work order, raise "Locked to a PO — untie the PO before cancelling".
+- `security definer` with a fixed `search_path`, execute revoked from `public`, `anon` and `authenticated`. Technicians get no read access to PO tables.
+- Own migration and rollback file (drop the trigger and function). Runs in step C.
+- App: show the database's message. The single status change must show it rather than a generic error. **The batch status change (`app-core.js`, about L1232) ignores failed saves today:** it marks every selected work order with the new status and reports success. Fix it to update only the rows that saved and to report how many were refused and why.
+- The existing app-side check (`poBlocksWOChange`) stays.
+- No work order was locked to a PO when checked 2026-12-12, so there is no existing data to reconcile.
 
 ## 5. App changes
 
@@ -284,8 +305,17 @@ Run as **Test Admin** and **Test User**. Database checks run in rolled-back tran
 19. Admin Settings → System no longer shows Barcode Scanner Formats.
 20. NTE: a work order with a limit shows the limit line for Test User; adding hours past the limit turns it red without leaving the screen; Test User cannot open the NTE edit sheet.
 
+**Added 2026-12-12**
+
+21. Test User opens the parts form on phone and desktop: the vendor list is populated. The Vendors screen is hidden, and a direct insert or update on `vendors` is refused. `vendor_invoices` returns 0 rows.
+22. Test User edits only the description on a vendor bill line, on phone and on desktop: `vendor_id` is unchanged. Repeat with the vendor list forced to fail to load: still unchanged.
+23. A test PO locked to a test work order: cancelling is refused with the message as Test User and as Test Admin, on phone and desktop. A direct database update is refused too (rolled back).
+24. Batch status to Cancelled with one locked and one unlocked test work order: the unlocked one cancels, the locked one keeps its status on screen and after reload, and the message says one was refused.
+25. After untying the PO, the same work order cancels. Other status changes on a locked work order still work.
+
 ## 10. Out of scope
 
+- Admin request queue for blocked actions (Kevin, 2026-12-12): its own build after v5.26. Logged in the Open Items Inbox.
 - Request-and-approve queue for customer, site and equipment changes (own spec, later).
 - Reporter-visible status and resolution for bug reports (logged in the Inbox, needs its own design).
 - Row-level scoping (only your own records), per-field permissions, splitting sensitive settings (`default_margin`, rates) from the rest.
@@ -309,3 +339,39 @@ Run as **Test Admin** and **Test User**. Database checks run in rolled-back tran
 - 2026-11-08 (Claude): QuickBooks flag limit stated honestly (file is made in the browser).
 - 2026-11-11 (Claude): corrections from the cross-module review: step 0 keep-list for device settings, v5.24 policy names, no login-branding exception, backup and full dump per CLAUDE.md.
 - 2026-11-11 (Kevin, settled, not yet specced): one default technician rule; the logged-in tech always wins and the device default is only a fallback for logins with no technician record. Merges `drGetDefaultTech` and `getDefaultTechId`. Section 7.2's default-technician row stays as written until that small spec exists.
+- 2026-12-12 (Kevin): anyone with `work_orders` view can read vendors, plus the keep-the-vendor safeguard (4.7).
+- 2026-12-12 (Kevin): the PO cancel lock moves into the database (4.8).
+- 2026-12-12 (Kevin): admin request queue is a later build, not part of v5.26.
+- 2026-12-12: `docs/specs/slice-3-addendum-small-fixes.md` on branch `docs/v5.26-addendum` already shipped in v5.25.1 and v5.25.2. Do not build it again.
+
+## 12. What this touches
+
+QC tests every item in every listed state and records pass, fail or not tested with the reason. Before building, check this list against the code and add what is missing.
+
+**Screens**
+- Desktop sidebar, mobile menu, direct navigation, dashboard cards.
+- Work order list and detail (phone and desktop), including status change, batch status change, hours and parts entry (`app-desktop-parts.js`, `app-subforms.js`), NTE line, quoted panel, PO field and PO picker (empty for Field Tech; typed PO number still works).
+- Field Travel Log (including stop tagging), End of Day, Timecard, Truck Stock.
+- Admin Settings, My Settings, Permissions tab, Alerts, Audit Log, Report an Issue.
+- Zed Axis export and Exports screen.
+- **Customer and contact add/edit controls** (`saveNewCustomer`, `saveNewContact`, the PO-required buttons): Field Tech has `customers` = view, so hide or disable them rather than let the save fail.
+
+**Database**
+- Policies on every table in 4.3 and the reference tables; the `vendors` read (4.7); the cancel trigger (4.8); the site-tagged alert trigger (4.5); `export_history` insert.
+- Views already use `security_invoker` (checked 2026-12-12), so they follow the new policies: confirm each screen that reads `po_ledger`, `po_wo_breakdown`, `carryover_balance`, `quote_tracking_status`, `wo_nte_status`, `wo_spend`, `wo_capex_status`.
+- `security definer` functions and triggers that must keep working for a technician: work order numbering (`app-wo-numbering.js`, `trg_wo_number_assign`), NTE copy, CapEx check, audit trail, `quote_check_all`.
+
+**Ways a work order gets created** (test each as Test User where the screen is allowed): New WO form, Truck Stock, Timecard, Field Travel Log (both), PO tracker locked work order (admin), import.
+
+**States**
+- Test Admin, Test User, deactivated user, logged out.
+- Refused save, failed permission load at startup (with and without cache), offline start.
+- Repeated or double-tapped save, batch with mixed allowed and refused rows.
+- New, edited, cancelled, processed and old work orders; parts lines whose vendor is inactive.
+
+**What could break nearby**
+- Jadyn's daily flow on his phone.
+- Font size, default technician and barcode formats surviving an app update.
+- GPS pings through the location receiver.
+- Add user, password reset and forced password change.
+- Settings saves that run for any user (for example the work order sort preference, already admin-only in the database): no new error message for technicians.
