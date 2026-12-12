@@ -137,6 +137,8 @@ These are places where the Field Tech template and the current screens may colli
 4. **Daily Dashboard widgets.** Each widget loads only if the user has its module (6.4). A tech's dashboard simply shows fewer cards.
 5. **Reports** has no table of its own; it reads tables gated by other modules. Field Tech has `reports` = none, so the screen is hidden; the database gate is the underlying tables.
 
+6. **Technician "Request ready" on a quoted milestone (approved by Kevin 2026-12-12).** `qbRequestReady` updates `quoted_invoices`, which Field Tech cannot edit. Add a `security definer` function (fixed `search_path`, execute for `authenticated` only) that requires `work_orders` view and sets only `ready_requested_by` (from the caller's own login, not a client value) and `ready_requested_at` on a milestone that is still pending; `qbRequestReady` calls it. No other quoted billing write is opened. Step C, with its own rollback. QC: as Test User the request saves; a direct update of `quoted_invoices` is refused.
+
 ### 4.6 Rollback
 
 `v5.26_rls_rollback.sql` restores `v5.26_policies_before.sql`. Test it on a database branch before the production run, or have Kevin review it line by line if no branch is available.
