@@ -346,6 +346,8 @@ Run as **Test Admin** and **Test User**. Database checks run in rolled-back tran
 - 2026-12-12 (Kevin): admin request queue is a later build, not part of v5.26.
 - 2026-12-12: `docs/specs/slice-3-addendum-small-fixes.md` on branch `docs/v5.26-addendum` already shipped in v5.25.1 and v5.25.2. Do not build it again.
 
+- 2026-12-12 (Kevin): step C runs without the manual dump file. Reason: the database was backed up overnight and the only changes since are test data, no live business data. Still required before step C: confirm the daily backup, snapshot the policies, copy affected tables into `backup_`, write the rollback first. This waiver covers v5.26 today only; if live data has been entered since the backup by the time step C runs, ask again.
+
 ## 12. What this touches
 
 QC tests every item in every listed state and records pass, fail or not tested with the reason. Before building, check this list against the code and add what is missing.
