@@ -1,6 +1,6 @@
 // SHORT TERM DWO — app-core.js (clean - no nested template literals)
 
-const APP_VERSION = '5.26';
+const APP_VERSION = '5.26.1';
 
 const SUPABASE_URL = 'https://yrupnxlxgubfsjmptgxm.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_is9jKWo4fgjmWc4yvLuiFA_sfghUrrH';
@@ -1231,12 +1231,8 @@ function setWOStatus(num) {
         if (!ids.length) return;
       }
     }
-    var promises = ids.map(function(id) {
-      return sb.patch('work_orders',id,{status:num,modified_by:AppState.userEmail}).then(function() {
-        var wo = AppState.workOrders.find(function(w){ return w.id===id; }); if(wo) wo.status=num;
-      });
-    });
-    Promise.all(promises).then(function() { clearSelection(); renderDesktopGrid(); showToast('Status updated for '+ids.length+' WOs'); });
+    /* MOVED TO app-permissions.js (permBatchStatus) — v5.26.1 — 2026-12-12 */
+    permBatchStatus(ids, num);
     return;
   }
   var wo = AppState.currentWO; if(!wo) return;
@@ -1307,7 +1303,7 @@ function _doSetWOStatus(wo, num, updates, toCat, fromCat) {
         showHeader(true, 'Dynamiq', false); /* v5.08 was: company_name||'ProMech' */
         filterWOList();
       }
-    } else showToast('Error saving status');
+    } else showToast((r.data && r.data.message) || 'Error saving status'); /* v5.26.1: show the database's reason */
   });
 }
 

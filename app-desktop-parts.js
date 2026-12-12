@@ -229,6 +229,7 @@ function dtSavePartsRow(row, wo, eid, isNew, addNext, showPrompt) {
       if (exact.length === 1) vendorId = exact[0].id;
       else { showToast('Pick the vendor from the list'); return; }
     }
+    vendorId = permKeepVendor(vendorId, existingEntry); // v5.26.1
     invNum = get('invoice_number').trim() || null;
   }
   var descriptor = buildDescriptor(wo, invNum, description);

@@ -286,7 +286,9 @@ function saveLineItem(mode){
   var margin=parseFloat(document.getElementById('p-margin').value)||0.5;
   if(margin>=1) margin=0.5;
   var se=cost/(1-margin); var st=se*qty;
-  var vendor=AppState.vendors.find(function(v){return v.id===vendorId;});
+  var stored=AppState.editingEntryId?AppState.lineItems.find(function(e){return e.id===AppState.editingEntryId;}):null;
+  vendorId=permKeepVendor(vendorId,stored); // v5.26.1
+  var vendor=AppState.vendors.find(function(v){return v.id===vendorId;})||(stored&&stored.vendor_id===vendorId?stored.vendors:undefined);
   var qboItem=AppState.qboItems.find(function(q){return q.id===qboId;});
   var descriptor=AppState.currentWO.wo_number+(inv?' - '+inv:'')+(desc?' - '+desc:'');
   if(AppState.editingEntryId){

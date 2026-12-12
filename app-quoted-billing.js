@@ -475,8 +475,9 @@ function qbBillingPrompt(msId) {
 // A field user's yes is only a request until office confirms
 function qbRequestReady(msId) {
   var m = qbFindMs(msId); if (!m) return;
-  qbPatchMs(msId, { ready_requested_by: AppState.userEmail, ready_requested_at: new Date().toISOString() }).then(function(r) {
-    if (!r.ok) { showToast('Error saving'); return; }
+  // v5.26.1: technicians cannot edit quoted billing; a database function records the request from the login
+  sb.req('POST', '/rest/v1/rpc/request_milestone_ready', { p_id: msId }).then(function(r) {
+    if (!r.ok || r.data !== true) { showToast((r.data && r.data.message) || 'Error saving'); return; }
     qbAfterStatus(m.work_order_id, 'Request sent to the office');
   });
 }

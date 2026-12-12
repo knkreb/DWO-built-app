@@ -332,6 +332,12 @@ Spec: `docs/specs/v5.25.4-wo-numbering.md` (Doc: https://claude.ai/artifact/Akvr
 - **Versions:** `APP_VERSION` '5.25.4'. Cache busters: app-core.js v174, new app-wo-numbering.js v1, field-travel-log.js v138, app-subforms.js v117, app-po-tracker.js v5.
 - **New modules and users rule:** no new module or screen, so no permissions rows needed.
 
+## v5.26.1 — Roles slice 3, step C: the database enforces module permissions
+Spec: `docs/specs/slice-3-enforcement-settings-split.md`, step C. **Previous version to redeploy if needed: 5.26 (commit 53b2486).** Database: `supabase/migrations/v5.26c_module_policies.sql` (apply before deploying), rollback `v5.26c_module_policies_rollback.sql`.
+- Policies per module on company tables; technicians can request a quoted milestone as ready; new site tags raise an alert; a PO-locked work order cannot be cancelled.
+- App: a refused save shows a permission message; batch status reports refused rows; a vendor list that failed to load no longer blanks a line's vendor.
+- Differences from the spec: policies are snapshotted in the database, not exported to a file; a user can also read a bug report they last modified; Request ready also sets modified_by.
+
 ## v5.26 — Roles slice 3, release 1 of steps: device settings kept, screens follow permissions (app only, no database change)
 Spec: `docs/specs/slice-3-enforcement-settings-split.md`, step 0 and step A. **Previous version to redeploy if needed: 5.25.4 (commit 7c91513).**
 - Step 0: an app update now keeps font size and barcode formats on the device, along with default technician and branding.

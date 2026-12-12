@@ -359,3 +359,40 @@ function permApplyNav() {
   var al = document.getElementById('hamburger-alerts-item');
   if (al) al.style.display = can('alerts') ? '' : 'none';
 }
+
+// v5.26.1 — step C. Under row-level security a refused PATCH returns success with zero rows. Treat that as a refusal.
+(function() {
+  var basePatch = sb.patch;
+  sb.patch = function(table, id, body) {
+    return basePatch.call(sb, table, id, body).then(function(r) {
+      if (!r.ok || !Array.isArray(r.data) || r.data.length) return r;
+      // after the caller's own error toast, so this message is the one left on screen
+      setTimeout(function(){ showToast("You don't have permission to do that"); }, 0);
+      return { ok: false, status: 403, data: { message: "You don't have permission to do that" } };
+    });
+  };
+})();
+
+// Batch status change: update only the rows that saved, and say how many were refused and why.
+function permBatchStatus(ids, num) {
+  var saved = 0, why = '';
+  var promises = ids.map(function(id) {
+    return sb.patch('work_orders', id, { status: num, modified_by: AppState.userEmail }).then(function(r) {
+      if (!r.ok) { why = (r.data && r.data.message) || why; return; }
+      saved++;
+      var wo = AppState.workOrders.find(function(w){ return w.id === id; }); if (wo) wo.status = num;
+    });
+  });
+  Promise.all(promises).then(function() {
+    clearSelection(); renderDesktopGrid();
+    var refused = ids.length - saved;
+    setTimeout(function(){ showToast('Status updated for ' + saved + ' WOs' + (refused ? '; ' + refused + ' refused: ' + (why || 'save failed') : '')); }, 10);
+  });
+}
+
+// Vendor safeguard (spec 4.7): a list that did not load must never blank the stored vendor.
+function permKeepVendor(picked, stored) {
+  if (picked || !stored || !stored.vendor_id) return picked;
+  var listed = (AppState.vendors || []).some(function(v){ return v.id === stored.vendor_id; });
+  return listed ? picked : stored.vendor_id;
+}
