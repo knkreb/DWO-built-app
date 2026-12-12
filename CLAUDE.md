@@ -48,4 +48,11 @@ Every new module or feature screen must be registered in the permissions system 
 2. Enforcement policies for its tables (slice 3 pattern) and a nav entry that follows the module's access level.
 3. The new module appears in the Permissions grid in Settings.
 
-Every build's QC includes: sign in as Test User and Test Admin and confirm the new module shows or hides correctly; confirm Add user still works (create a throwaway user, log in, deactivate); confirm the new module appears in the Permissions grid.
+Every build's QC includes: sign in as Test User and Test Admin and confirm they still sign in and see the right screens.
+
+The heavier checks run only on builds that add a module, change permissions or policies, or touch users or login (Kevin, 2026-12-12; was every build):
+- confirm the new module shows or hides correctly for Test User and Test Admin;
+- confirm Add user still works (create a throwaway user, log in, deactivate);
+- confirm the new module appears in the Permissions grid.
+
+Slice 3 (v5.26) always runs the heavier checks. A build that does none of those things says "heavier user checks skipped: build does not touch users, permissions or modules" in its CHANGELOG entry.
