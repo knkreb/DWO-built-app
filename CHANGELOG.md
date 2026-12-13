@@ -337,6 +337,9 @@ Spec: `docs/specs/slice-3-enforcement-settings-split.md`, step C. **Previous ver
 - Policies per module on company tables; technicians can request a quoted milestone as ready; new site tags raise an alert; a PO-locked work order cannot be cancelled.
 - App: a refused save shows a permission message; batch status reports refused rows; a vendor list that failed to load no longer blanks a line's vendor.
 - Differences from the spec: policies are snapshotted in the database, not exported to a file; a user can also read a bug report they last modified; Request ready also sets modified_by.
+- Deployed 2026-12-12 (database applied first, app live at 5.26.1).
+- Tested: node --check; database dry run, rollback test and post-apply checks; PO lock; live sign-in as Test Admin and Test User (screens, menus, Permissions grid, refused save, batch status on cancelled test work orders); no business data changed apart from modified_at on those test work orders.
+- NOT tested: Add user, Kevin's and Jadyn's phones, Request ready, ordinary saves through the screens. The heavier user checks are not complete until Add user is done.
 
 ## v5.26 — Roles slice 3, release 1 of steps: device settings kept, screens follow permissions (app only, no database change)
 Spec: `docs/specs/slice-3-enforcement-settings-split.md`, step 0 and step A. **Previous version to redeploy if needed: 5.25.4 (commit 7c91513).**
