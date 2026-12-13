@@ -155,7 +155,7 @@ function qbSyncAfterQuoteChange(woId) {
 // ---------- work order form fields (billing type / quoted amount / cost warning) ----------
 function qbOnModeChange() {
   var q = document.getElementById('f-form-mode') && document.getElementById('f-form-mode').value === 'quoted';
-  var row = document.getElementById('f-quoted-row'); if (row) row.style.display = q ? '' : 'none';
+  var row = document.getElementById('f-quoted-row'); if (row) row.style.display = (q && canSeeQuoteDollars()) ? '' : 'none'; // v5.26.2
   if (typeof qbDraftRender === 'function') qbDraftRender();
 }
 function qbFillFormFields(wo) {
@@ -169,6 +169,7 @@ function qbFillFormFields(wo) {
 function qbReadFormFields(updates, wo) {
   var mode = document.getElementById('f-form-mode').value;
   if (mode !== 'quoted') return '';
+  if (!canSeeQuoteDollars()) return ''; // v5.26.2: hidden fields are never written, stored values stay
   var a = document.getElementById('f-quoted-amount'), w = document.getElementById('f-cost-warn');
   var amt = a && a.value.trim() !== '' ? parseFloat(a.value) : null;
   if (amt !== null && (isNaN(amt) || amt < 0)) return 'Quoted amount must be a positive number.';
@@ -280,15 +281,16 @@ function qbPanelHtml(wo, hours, parts, isAdmin, isLocked) {
   var alloc = qbAllocated(ms), remaining = qbR2(Q - alloc);
   var cost = qbCostFrom(hours, parts);
   var hasEntries = (hours && hours.length) || (parts && parts.length);
-  var warns = qbWarnings(wo, ms, cost, hasEntries);
+  var seeQ = canSeeQuoteDollars(); // v5.26.2: without quoted billing access, milestones show with no dollars
+  var warns = seeQ ? qbWarnings(wo, ms, cost, hasEntries) : [];
   var out = '<div class="dt-section" id="qb-panel">';
   out += '<div class="dt-section-hdr"><span class="dt-section-title">Quoted billing</span>'
-    + '<span class="dt-section-meta">Quote <b>' + (Q > 0 ? qbMoney(Q) : 'not set') + '</b> &middot; allocated ' + qbMoney(alloc) + ' &middot; remaining ' + qbMoney(Q > 0 ? remaining : 0) + '</span></div>';
+    + (seeQ ? '<span class="dt-section-meta">Quote <b>' + (Q > 0 ? qbMoney(Q) : 'not set') + '</b> &middot; allocated ' + qbMoney(alloc) + ' &middot; remaining ' + qbMoney(Q > 0 ? remaining : 0) + '</span>' : '') + '</div>';
   warns.forEach(function(w) {
     var col = qbWarnColor(w.key, w.text);
     out += '<div style="background:' + col + '14;border:1px solid ' + col + ';border-radius:var(--radius);padding:6px 12px;margin:6px 0;font-size:12px;color:' + col + ';font-weight:600">⚠ ' + escHtml(w.text) + '</div>';
   });
-  if (Q > 0) {
+  if (Q > 0 && seeQ) {
     var pct = cost.total / Q * 100, thr = qbWarnPct(wo);
     out += '<div style="font-size:12px;color:var(--text-muted);margin:6px 0">Actual cost to date <b style="color:var(--text)">' + qbMoney(cost.total) + '</b> (labor at internal rate ' + qbMoney(cost.labor) + ' + parts ' + qbMoney(cost.parts) + ') = <b style="color:var(--text)">' + Math.round(pct) + '%</b> of the quote'
       + ' &middot; early warning at ' + (thr > 0 ? thr + '%' : 'off') + (wo.cost_warn_pct == null ? ' (Settings default)' : '') + '</div>';
@@ -298,7 +300,7 @@ function qbPanelHtml(wo, hours, parts, isAdmin, isLocked) {
   } else if (!(Q > 0)) {
     out += '<div style="padding:12px;border:1px dashed var(--border);border-radius:var(--radius);font-size:13px;margin:6px 0">Enter the quoted amount under Edit WO Details to set up milestones.</div>';
   } else {
-    out += '<table class="dt-table" style="width:100%"><thead><tr><th>#</th><th>Milestone &amp; invoice line description</th><th>Trigger</th><th style="text-align:right">Amount</th><th>Status</th><th>Due</th><th></th></tr></thead><tbody>';
+    out += '<table class="dt-table" style="width:100%"><thead><tr><th>#</th><th>Milestone &amp; invoice line description</th><th>Trigger</th>'+(seeQ?'<th style="text-align:right">Amount</th>':'')+'<th>Status</th><th>Due</th><th></th></tr></thead><tbody>';
     ms.forEach(function(m, i) {
       var isFin = m === fin, locked = qbIsLocked(m);
       var amtTxt = qbMoney(m.amount) + (m.is_percent && !isFin ? ' <span style="color:var(--text-muted);font-size:11px">(' + (parseFloat(m.percent_value) || 0) + '%)</span>' : '')
@@ -315,7 +317,7 @@ function qbPanelHtml(wo, hours, parts, isAdmin, isLocked) {
         acts = '<span style="font-size:11px;color:#b45309;margin-right:6px">ready? requested by ' + escHtml(m.ready_requested_by || '?') + '</span>' + (isAdmin ? qbBtn('Confirm ready', "qbMarkReady('" + m.id + "')", 'primary') : '') + acts.replace(/Request ready/, 'Request ready');
       }
       out += '<tr><td>' + (i + 1) + '</td><td>' + escHtml(m.description) + '</td><td>' + escHtml(m.trigger_label || '') + '</td>'
-        + '<td style="text-align:right;white-space:nowrap">' + amtTxt + '</td><td>' + qbStatusBadge(m) + '</td>'
+        + (seeQ ? '<td style="text-align:right;white-space:nowrap">' + amtTxt + '</td>' : '') + '<td>' + qbStatusBadge(m) + '</td>'
         + '<td>' + (m.due_date ? fmtDate(m.due_date) : '') + '</td><td style="white-space:nowrap;text-align:right">' + acts + '</td></tr>';
     });
     out += '</tbody></table>';
@@ -521,7 +523,7 @@ function qbAfterDetailRender(wo) {
   var body = document.getElementById('wo-detail-body'); if (!body) return;
   var d = document.createElement('div'); d.id = 'qb-ask';
   d.style.cssText = 'background:#2980b914;border:1px solid #2980b9;border-radius:var(--radius);padding:10px 14px;margin-bottom:10px;font-size:13px';
-  d.innerHTML = '<div style="font-weight:700;color:#2980b9;margin-bottom:4px">Have we arrived at “' + escHtml(next.description) + '” (' + qbMoney(next.amount) + ')?</div>'
+  d.innerHTML = '<div style="font-weight:700;color:#2980b9;margin-bottom:4px">Have we arrived at “' + escHtml(next.description) + '”' + (canSeeQuoteDollars() ? ' (' + qbMoney(next.amount) + ')' : '') + '?</div>'
     + '<div style="color:var(--text-muted);margin-bottom:8px">Has this section of the job been completed for billing?</div>'
     + '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">'
     + qbBtn('Yes', "qbAskYes('" + next.id + "')", 'primary') + qbBtn('Not yet', "qbAskNo('" + wo.id + "')")

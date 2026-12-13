@@ -353,3 +353,18 @@ Spec: `docs/specs/slice-3-enforcement-settings-split.md`, step 0 and step A. **P
 - Found, needs a decision before step C: a technician's "Request ready" on a quoted milestone writes `quoted_invoices`, which Field Tech cannot edit.
 - Tested: node --check; browser test with stand-in data for Field Tech and Admin (menus, dashboard cards, view-only actions send no writes, offline fallback, update reset keeps settings). NOT tested: real logins, real data, phones.
 - Heavier user checks: pending Kevin's sign-in checks on the live release.
+
+## v5.26.2 — Cleanup: eight small fixes (app only, no database changes)
+Spec: docs/specs/v5.26.2-cleanup.md. Rollback: redeploy v5.26.1 (commit 9782859).
+- Desktop dashboard payroll alert: non-admins see only their own missing clock-outs.
+- Site Approve button only with Sites edit.
+- PO Required: without Customers edit it is plain text, and saving it is refused (customer list, Export Review, PO reminder card).
+- Export Filtered and Export Selected to Zed Axis show and run only with Exports access.
+- Sign-out and session-expired reload the app, so the next login starts clean. No reload when offline.
+- Permissions banner now says permissions are enforced.
+- A login with no technician record no longer borrows the first technician: greeting uses the login's name, no punch card.
+- Without Quoted Billing access, quote dollars are hidden on screen for quoted work orders, and saving such a work order leaves the stored quote amount and cost warning untouched. T&M and NTE are unchanged. This hides them on screen only; database access is unchanged.
+- Additions to the spec's impact list: app-subforms.js (phone hours, parts and quoted lists), app-desktop-parts.js (part rows), and the phone parts form's margin and sell boxes. New file app-access.js holds the new rules.
+- Tested in a browser against made-up data, as admin and field tech, desktop and phone size, with and without a technician record; sign-out normal, failed server call, offline, expired session.
+- Not tested: real logins on production, Kevin's and Jadyn's phones.
+- heavier user checks skipped: build does not touch users, permissions or modules

@@ -56,17 +56,18 @@ function initMorningBrief() {
   if (typeof loadAlerts === 'function') loadAlerts();
   var today = tzTodayStr();
   var tech = AppState.userTechId || MDRState.tech || (AppState.technicians && AppState.technicians[0] && AppState.technicians[0].id);
+  var ownTech = AppState.userTechId || null; // v5.26.2: greeting, punch card and payroll alert never borrow another technician
 
   Promise.all([
     sb.get('dispatch_assignments', '?tech_id=eq.' + tech + '&scheduled_date=eq.' + today + '&order=sort_order.asc&select=*,work_orders(wo_number,title,status,form_mode,customers(name,display_name))'),
     sb.get('tasks', '?task_type=eq.date&scheduled_date=eq.' + today + '&status=neq.completed&select=*,task_assignments(tech_id)'),
     sb.get('tasks', '?task_type=eq.location&status=neq.completed&select=*,task_assignments(tech_id),locations(name)'),
     sb.get('location_event', '?tid=eq.' + (AppState.traccarId || 'KM') + '&timestamp=gte.' + today + 'T04:00:00Z&timestamp=lte.' + today + 'T23:59:59Z&order=timestamp.asc&limit=1&select=timestamp,lat,lng'),
-    tech ? sb.get('day_review', '?tech_id=eq.' + tech + '&review_date=eq.' + today + '&select=*&limit=1') : Promise.resolve({ ok: false, data: [] }),
+    ownTech ? sb.get('day_review', '?tech_id=eq.' + ownTech + '&review_date=eq.' + today + '&select=*&limit=1') : Promise.resolve({ ok: false, data: [] }),
     // v5.21 — missing clock-outs, same query as the desktop Daily Dashboard (line ~243). A technician sees only
     // their own days; an admin sees every technician's.
-    (AppState.userRole === 'admin' || tech)
-      ? sb.get('day_review', '?clock_in=not.is.null&clock_out=is.null&review_date=lt.' + today + (AppState.userRole === 'admin' ? '' : '&tech_id=eq.' + tech) + '&select=id,tech_id,review_date,clock_in&order=review_date.desc&limit=20')
+    (AppState.userRole === 'admin' || ownTech)
+      ? sb.get('day_review', '?clock_in=not.is.null&clock_out=is.null&review_date=lt.' + today + (AppState.userRole === 'admin' ? '' : '&tech_id=eq.' + ownTech) + '&select=id,tech_id,review_date,clock_in&order=review_date.desc&limit=20')
       : Promise.resolve({ ok: false, data: [] })
   ]).then(function(results) {
     var dispatches  = (results[0].ok ? results[0].data : []) || [];
@@ -80,7 +81,7 @@ function initMorningBrief() {
     var clockedIn = todayReview && todayReview.clock_in;
     renderMorningBrief(shell, dispatches, dateTasks, locTasks, clockedIn, firstPing, today, tech, todayReview, missingClockOut);
   }).catch(function() {
-    var fallbackReview = MDRState.currentDayReview || null;
+    var fallbackReview = ownTech ? (MDRState.currentDayReview || null) : null;
     renderMorningBrief(shell, [], [], [], fallbackReview && fallbackReview.clock_in, null, today, tech, fallbackReview, []);
   });
 }
@@ -103,10 +104,10 @@ function renderMorningBrief(shell, dispatches, dateTasks, locTasks, clockedIn, f
   var now = new Date();
   var greeting = now.getHours() < 12 ? 'Good morning' : now.getHours() < 17 ? 'Good afternoon' : 'Good evening';
   var techName = '';
-  if (AppState.technicians) {
-    var t = AppState.technicians.find(function(t){ return t.id === tech; });
-    if (t) techName = ', ' + t.name.split(' ')[0];
-  }
+  var ownTech = AppState.userTechId || null; // v5.26.2
+  var own = ownTech && (AppState.technicians || []).find(function(t){ return t.id === ownTech; });
+  if (own) techName = ', ' + own.name.split(' ')[0];
+  else if (AppState.profile && AppState.profile.display_name) techName = ', ' + escHtml(AppState.profile.display_name);
   var dateStr = now.toLocaleDateString('en-US', {weekday:'long', month:'long', day:'numeric'});
   var html = '<div style="padding:16px">';
 
@@ -118,7 +119,9 @@ function renderMorningBrief(shell, dispatches, dateTasks, locTasks, clockedIn, f
 
   // Punch In / Out / Break banner \u2014 driven from fresh Supabase data (todayReview)
   var review = todayReview || MDRState.currentDayReview;
-  if (!clockedIn) {
+  if (!ownTech) {
+    // v5.26.2: no technician record, no punch card
+  } else if (!clockedIn) {
     html += '<div style="background:#fef3c7;border:1px solid #b45309;border-radius:var(--radius);padding:12px 14px;margin-bottom:16px">';
     html += '<div style="font-size:13px;font-weight:600;color:#b45309;margin-bottom:6px">&#9888; You haven&#39;t clocked in yet</div>';
     if (firstPing) {
@@ -274,12 +277,13 @@ function initMorningBriefDesktop() {
   if (!body) return;
   var today = tzTodayStr();
   body.innerHTML = '<div style="padding:8px;text-align:center;color:var(--text-muted)">Loading...</div>';
-  var techId = AppState.userTechId || (AppState.technicians && AppState.technicians[0] && AppState.technicians[0].id);
+  var techId = AppState.userTechId || null; // v5.26.2
+  var isAdminUser = AppState.userRole === 'admin';
   Promise.all([
     sb.get('dispatch_assignments', '?scheduled_date=eq.' + today + '&order=sort_order.asc&select=*,work_orders(wo_number,title,status,form_mode,customer_id,customers(name,display_name)),technicians(name)'),
     sb.get('tasks', '?task_type=eq.date&scheduled_date=eq.' + today + '&status=neq.completed&select=*,task_assignments(tech_id)'),
     sb.get('tasks', '?task_type=eq.location&status=neq.completed&select=*,task_assignments(tech_id),locations(name)'),
-    sb.get('day_review', '?clock_in=not.is.null&clock_out=is.null&review_date=lt.' + today + '&select=id,tech_id,review_date,clock_in&order=review_date.desc&limit=20'),
+    (isAdminUser || techId) ? sb.get('day_review', '?clock_in=not.is.null&clock_out=is.null&review_date=lt.' + today + (isAdminUser ? '' : '&tech_id=eq.' + techId) + '&select=id,tech_id,review_date,clock_in&order=review_date.desc&limit=20') : Promise.resolve({ ok: false, data: [] }),
     techId ? sb.get('day_review', '?tech_id=eq.' + techId + '&review_date=eq.' + today + '&select=*&limit=1') : Promise.resolve({ ok: false, data: [] })
   ]).then(function(results) {
     var dispatches      = (results[0].ok ? results[0].data : []) || [];
@@ -303,6 +307,7 @@ function renderMorningBriefDesktop(body, dispatches, dateTasks, locTasks, today,
   html += '<div style="font-size:22px;font-weight:700;margin-bottom:4px">Daily Dashboard</div>';
   html += '<div style="font-size:14px;color:var(--text-secondary);margin-bottom:16px">' + dateStr + '</div>';
 
+  if (AppState.userTechId) { // v5.26.2: no technician record, no punch card
   // Punch In / Punch Out / Add Break section
   html += '<div style="background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:12px 14px;margin-bottom:20px;display:flex;align-items:center;gap:12px;flex-wrap:wrap">';
   if (!todayReview || !todayReview.clock_in) {
@@ -320,6 +325,7 @@ function renderMorningBriefDesktop(body, dispatches, dateTasks, locTasks, today,
     html += '<button onclick="dbDesktopPunchIn()" style="padding:7px 14px;background:#27ae60;color:#fff;border:none;border-radius:var(--radius);font-size:13px;cursor:pointer">Clock In Again</button>';
   }
   html += '</div>';
+  }
 
   // Payroll alert — missing clock-outs
   if (missingClockOut.length) {

@@ -60,8 +60,10 @@ function poReminderRender(shellId) {
     d.unknown.forEach(function(u) {
       html += '<div style="display:flex;align-items:center;gap:8px;padding:5px 0;border-top:1px solid var(--border);font-size:13px">'
         + '<span style="flex:1">' + escHtml(getCustName(u.cust)) + ' <span style="color:var(--text-muted)">(' + u.count + ' open work order' + (u.count === 1 ? '' : 's') + ')</span></span>'
-        + '<button onclick="poRemSetReq(\'' + u.cust.id + '\',true,\'' + shellId + '\')" style="font-size:12px;padding:4px 10px;border:1px solid #c0392b;color:#c0392b;border-radius:var(--radius-sm);background:none;cursor:pointer">PO required</button>'
-        + '<button onclick="poRemSetReq(\'' + u.cust.id + '\',false,\'' + shellId + '\')" style="font-size:12px;padding:4px 10px;border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--surface);cursor:pointer">Not required</button></div>';
+        + (!can('customers','edit') ? '' : // v5.26.2: no buttons without Customers edit
+           '<button onclick="poRemSetReq(\'' + u.cust.id + '\',true,\'' + shellId + '\')" style="font-size:12px;padding:4px 10px;border:1px solid #c0392b;color:#c0392b;border-radius:var(--radius-sm);background:none;cursor:pointer">PO required</button>'
+        + '<button onclick="poRemSetReq(\'' + u.cust.id + '\',false,\'' + shellId + '\')" style="font-size:12px;padding:4px 10px;border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--surface);cursor:pointer">Not required</button>')
+        + '</div>';
     });
   }
   shell.innerHTML = html;
@@ -83,6 +85,7 @@ function poRemSave(woId, shellId) {
 }
 
 function poRemSetReq(custId, required, shellId) {
+  if (permDeny('customers')) return; // v5.26.2
   sb.patch('customers', custId, { po_required: required, modified_by: AppState.userEmail }).then(function(r) {
     if (!r.ok) { showToast('Error updating customer'); return; }
     var c = AppState.customers.find(function(x){ return x.id === custId; });

@@ -344,6 +344,7 @@ select{appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='ht
 .dt-input.dt-notes{width:100%}
 .dt-del-btn{width:20px;height:20px;border:none;background:none;color:var(--text-muted);cursor:pointer;font-size:16px;line-height:1;padding:0;border-radius:3px}
 .dt-del-btn:hover{color:var(--danger);background:#c0392b11}
+.hide-quote-money .q-money{visibility:hidden !important}
 .dt-totals-bar{display:flex;gap:16px;justify-content:flex-end;padding:10px 12px;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);margin-bottom:8px}
 .dt-total-item{font-size:12px;color:var(--text-secondary)}
 .dt-total-item strong{color:var(--text-primary);font-weight:600}
@@ -613,13 +614,13 @@ select{appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='ht
           </select>
           <button class="btn-outline" style="background:var(--amber);color:var(--amber-dark);border-color:var(--amber);font-weight:600" onclick="clearDesktopGridFilters()" title="Reset all filters and searches">Clear filters</button>
           <button class="btn-outline" onclick="refreshWOData()" title="Reload latest data from server"><i style="font-style:normal">&#x21BA;</i> Refresh</button>
-          <button class="btn-outline" onclick="exportAllFiltered()" title="Export all WOs matching current filter">📋 Export Filtered</button>
+          <button id="btn-export-filtered" class="btn-outline" onclick="exportAllFiltered()" title="Export all WOs matching current filter">📋 Export Filtered</button>
           <button class="btn-dark" onclick="openNewWO()" style="margin-left:auto">+ New WO</button>
           <button class="btn-dark" onclick="refreshWorkOrders()" title="Refresh work orders">↻ Refresh</button>
         </div>
         <div id="dt-batch-bar" class="batch-bar" style="display:none">
           <span id="dt-batch-count" style="font-weight:700">0 selected</span>
-          <button class="batch-btn batch-btn-primary" onclick="batchExport()">📤 Export Selected to Zed Axis</button>
+          <button id="btn-export-selected" class="batch-btn batch-btn-primary" onclick="batchExport()">📤 Export Selected to Zed Axis</button>
           <button class="batch-btn" onclick="invAcceptSelected()" title="After verifying the invoices in QBO">✅ Accept Invoiced</button>
           <button class="batch-btn" onclick="batchChangeStatus()">🔄 Change Status</button>
           <button class="batch-btn" onclick="clearSelection()">✕ Clear</button>
@@ -861,7 +862,7 @@ select{appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='ht
   </div>
   <div style="padding:6px 10px;background:var(--bg);border-bottom:1px solid var(--border);flex-shrink:0;display:flex;justify-content:space-between;align-items:center">
     <span style="font-size:12px;font-weight:600">History</span>
-    <span style="font-size:12px;color:var(--text-muted)"><strong id="hours-count">0</strong> entries · <strong id="hours-total">0.0</strong> hrs · <strong id="hours-value">$0</strong></span>
+    <span style="font-size:12px;color:var(--text-muted)"><strong id="hours-count">0</strong> entries · <strong id="hours-total">0.0</strong> hrs <span class="q-money">· <strong id="hours-value">$0</strong></span></span>
   </div>
   <div id="hours-list-body" style="flex:1;overflow-y:auto;padding-bottom:10px"></div>
 </div>
@@ -894,9 +895,9 @@ select{appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='ht
       <div style="margin-bottom:6px"><label class="form-label">Description *</label><input type="text" id="p-description" autocomplete="off" spellcheck="true" autocorrect="on" autocapitalize="sentences" onfocus="this.scrollIntoView({behavior:'smooth',block:'center'})" placeholder="Part or service description" style="font-size:12px;width:100%;box-sizing:border-box"></div>
       <div style="display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:6px;margin-bottom:6px" id="p-cost-rows">
         <div><label class="form-label">Cost</label><input type="number" id="p-cost" step="0.01" placeholder="0.00" autocomplete="off" oninput="calcLineItemTotals()" onfocus="this.scrollIntoView({behavior:'smooth',block:'center'})" style="font-size:16px;padding:10px;min-height:44px;width:100%"></div>
-        <div id="p-margin-row"><label class="form-label">Margin</label><input type="number" id="p-margin" step="0.01" min="0.01" max="1" value="0.50" autocomplete="off" oninput="calcLineItemTotals()" onfocus="this.scrollIntoView({behavior:'smooth',block:'center'})" style="font-size:16px;padding:10px;min-height:44px;width:100%"></div>
-        <div><label class="form-label">Sell Each</label><input type="text" id="p-sell-each" readonly style="background:var(--bg);font-size:16px;padding:10px;min-height:44px;width:100%"></div>
-        <div><label class="form-label">Sell Total</label><input type="text" id="p-sell-total" readonly style="background:var(--bg);font-size:16px;padding:10px;min-height:44px;width:100%"></div>
+        <div id="p-margin-row" class="q-money"><label class="form-label">Margin</label><input type="number" id="p-margin" step="0.01" min="0.01" max="1" value="0.50" autocomplete="off" oninput="calcLineItemTotals()" onfocus="this.scrollIntoView({behavior:'smooth',block:'center'})" style="font-size:16px;padding:10px;min-height:44px;width:100%"></div>
+        <div class="q-money"><label class="form-label">Sell Each</label><input type="text" id="p-sell-each" readonly style="background:var(--bg);font-size:16px;padding:10px;min-height:44px;width:100%"></div>
+        <div class="q-money"><label class="form-label">Sell Total</label><input type="text" id="p-sell-total" readonly style="background:var(--bg);font-size:16px;padding:10px;min-height:44px;width:100%"></div>
       </div>
       <div style="margin-bottom:6px"><label class="form-label">Billable</label><select id="p-billable" style="font-size:16px;padding:10px;min-height:44px;width:100%"><option value="true">Billable</option><option value="false">Not Billable</option></select></div>
     </div>
@@ -908,7 +909,7 @@ select{appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='ht
   </div>
   <div style="padding:6px 10px;background:var(--bg);border-bottom:1px solid var(--border);flex-shrink:0;display:flex;justify-content:space-between;align-items:center">
     <span style="font-size:12px;font-weight:600">History</span>
-    <span style="font-size:12px;color:var(--text-muted)"><strong id="parts-bills">0</strong> bills · <strong id="parts-credits">$0</strong> credits · <strong id="parts-total">$0</strong></span>
+    <span style="font-size:12px;color:var(--text-muted)"><strong id="parts-bills">0</strong> bills <span class="q-money">· <strong id="parts-credits">$0</strong> credits · <strong id="parts-total">$0</strong></span></span>
   </div>
   <div id="parts-list-body" style="flex:1;overflow-y:auto;padding-bottom:10px"></div>
 </div>
@@ -918,7 +919,7 @@ select{appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='ht
   <div id="return-banner-quoted" style="display:none;background:var(--amber);color:var(--amber-dark);padding:10px 14px;font-size:13px;font-weight:600;text-align:center;cursor:pointer" onclick="returnToExportReview()">&#x2190; Back to Export Review</div>
   <div class="subform-summary-bar">
     <div class="subform-summary-stat"><span>Lines</span><strong id="quoted-count">0</strong></div>
-    <div class="subform-summary-stat"><span>Total Quoted</span><strong id="quoted-total">$0</strong></div>
+    <div class="subform-summary-stat"><span>Total Quoted</span><strong id="quoted-total" class="q-money">$0</strong></div>
   </div>
   <div id="quoted-list-body" style="padding-bottom:10px"></div>
   <div id="quoted-add-form" class="inline-add-form" style="display:none">
@@ -1134,24 +1135,25 @@ select{appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='ht
 .tb-wo-item:hover{border-color:var(--header-bg)}
 </style>
 <script src="gps-engine.js?v=10"></script>
-<script src="app-morning-brief.js?v=139"></script>
-<script src="app-core.js?v=176"></script>
+<script src="app-morning-brief.js?v=140"></script>
+<script src="app-core.js?v=177"></script>
 <script src="app-wo-numbering.js?v=1"></script>
 <script src="app-branding.js?v=1"></script>
 <script src="app-mobile-ui.js?v=1"></script>
 <script src="app-sites-travel.js?v=1"></script>
 <script src="app-users.js?v=2"></script>
-<script src="app-permissions.js?v=4"></script>
-<script src="app-desktop-parts.js?v=3"></script>
+<script src="app-permissions.js?v=5"></script>
+<script src="app-access.js?v=1"></script>
+<script src="app-desktop-parts.js?v=4"></script>
 <script src="app-alerts.js?v=6"></script>
 <script src="field-travel-log.js?v=138"></script>
 <script src="app-ftl-mobile.js?v=1"></script>
-<script src="app-subforms.js?v=118"></script>
+<script src="app-subforms.js?v=119"></script>
 <script src="app-invoice-gen.js?v=6"></script>
-<script src="app-quoted-billing.js?v=9"></script>
+<script src="app-quoted-billing.js?v=10"></script>
 <script src="app-wo-status-field.js?v=2"></script>
 <script src="app-wo-flags.js?v=1"></script>
-<script src="app-po-reminder.js?v=1"></script>
+<script src="app-po-reminder.js?v=2"></script>
 <script src="app-po-tracker.js?v=5"></script>
 <script src="app-po-edit.js?v=2"></script>
 <script src="app-po-status-map.js?v=1"></script>
@@ -1162,7 +1164,7 @@ select{appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='ht
 <script src="app-quote-tracking.js?v=3"></script>
 <script src="app-reports.js?v=115"></script>
 <script src="app-wo-pipeline.js?v=1"></script>
-<script src="app-filters.js?v=106"></script>
+<script src="app-filters.js?v=107"></script>
 <script src="app-tasks.js?v=9"></script>
 
 <!-- BUG REPORT SHEET -->

@@ -1,6 +1,6 @@
 // SHORT TERM DWO — app-core.js (clean - no nested template literals)
 
-const APP_VERSION = '5.26.1';
+const APP_VERSION = '5.26.2';
 
 const SUPABASE_URL = 'https://yrupnxlxgubfsjmptgxm.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_is9jKWo4fgjmWc4yvLuiFA_sfghUrrH';
@@ -121,7 +121,7 @@ var sb = {
             } else {
               // Refresh failed — session expired
               showToast('Session expired — please sign in again');
-              setTimeout(function(){ sb.signOut().then(function(){ showScreen('screen-login'); showHeader(false); }); }, 1500);
+              setTimeout(function(){ signOutAndReset(); /* v5.26.2 */ }, 1500);
               return { ok: false, status: 401, data: null };
             }
           });
@@ -152,7 +152,7 @@ var sb = {
                 });
             } else {
               showToast('Session expired — please sign in again');
-              setTimeout(function(){ sb.signOut().then(function(){ showScreen('screen-login'); showHeader(false); }); }, 1500);
+              setTimeout(function(){ signOutAndReset(); /* v5.26.2 */ }, 1500);
               return { ok: false, status: 401, data: { error: 'Session expired' } };
             }
           });
@@ -364,11 +364,7 @@ function loadUserRole() {
 */
 
 function doLogout() {
-  sb.signOut().then(function() {
-    AppState.session = null; AppState.userRole = null; AppState.profile = null; AppState.userTechId = null;
-    localStorage.removeItem('dwo_session'); AppState.screenStack = [];
-    showScreen('screen-login'); showHeader(false);
-  });
+  signOutAndReset(); // v5.26.2: app-access.js (reload drops the last user's data)
 }
 
 function setDeviceMode(mode) { AppState.deviceMode = mode; localStorage.setItem('dwo_device_mode', mode); loadAllData().then(showMainScreen); }
@@ -794,6 +790,7 @@ function showHeader(show, title, showBack) {
 function showMainScreen() {
   AppState.screenStack = [];
   permApplyNav(); // v5.26
+  accessApplyButtons(); // v5.26.2
   resolveUserTechId(); // Set AppState.userTechId once from authenticated email
   var mv = document.getElementById('mobile-version'); if(mv) mv.textContent = 'v' + APP_VERSION;
   if (AppState.deviceMode === 'desktop') { showScreen('screen-desktop'); showHeader(true,'Dynamiq',false); initDesktop(); }
@@ -990,6 +987,7 @@ function openWODetail(id) {
 }
 
 function renderWODetail(wo) {
+  document.body.classList.toggle('hide-quote-money', quoteHidden(wo)); // v5.26.2
   var st = getStatus(wo.status);
   var custObj = AppState.customers.find(function(c){ return c.id===wo.customer_id; });
   var cust = getCustName(wo.customers) || getCustName(custObj) || '---';
@@ -1063,13 +1061,13 @@ function renderWODetail(wo) {
     out += '<div style="font-size:13px;color:var(--text-muted);margin-top:2px">'+escHtml(cust)+'</div>';
     out += '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:6px">';
     out += '<span class="badge" style="background:'+st.color+';font-size:11px;padding:3px 8px">'+String(wo.status).padStart(2,'0')+' '+st.name+'</span>';
-    out += '<span style="font-size:12px;color:var(--text-muted)">'+(wo.form_mode==='quoted'?'Quoted'+(wo.quoted_amount?' $'+parseFloat(wo.quoted_amount).toFixed(2):''):'T&M')+'</span>'+(typeof qbOkChip==='function'?qbOkChip(wo):'');
+    out += '<span style="font-size:12px;color:var(--text-muted)">'+(wo.form_mode==='quoted'?'Quoted'+(wo.quoted_amount && canSeeQuoteDollars()?' $'+parseFloat(wo.quoted_amount).toFixed(2):''):'T&M')+'</span>'+(typeof qbOkChip==='function'?qbOkChip(wo):'');
     if (wo.po_number) out += '<span style="font-size:12px;color:var(--text-muted)">PO: '+escHtml(wo.po_number)+'</span>';
     out += '</div></div>';
   } else {
     // Desktop: full header fields
     out += '<div class="field-group" style="border-bottom:1px solid var(--border);padding-bottom:6px;margin-bottom:2px"><div style="display:flex;align-items:baseline;gap:10px"><span style="font-size:15px;font-weight:700;color:var(--header-bg)">'+escHtml(woNumLabel(wo))+'</span><span style="font-size:15px;font-weight:600">'+escHtml(wo.title||'')+'</span></div><div style="font-size:13px;color:var(--text-muted);margin-top:2px">'+escHtml(cust)+'</div></div>';
-    out += '<div class="field-group"><div class="field-label">Billing Type</div><div class="field-value">'+(wo.form_mode==='quoted'?'Quoted'+(wo.quoted_amount?' &middot; $'+parseFloat(wo.quoted_amount).toFixed(2):''):'T&M')+(typeof qbOkChip==='function'?qbOkChip(wo):'')+'</div></div>';
+    out += '<div class="field-group"><div class="field-label">Billing Type</div><div class="field-value">'+(wo.form_mode==='quoted'?'Quoted'+(wo.quoted_amount && canSeeQuoteDollars()?' &middot; $'+parseFloat(wo.quoted_amount).toFixed(2):''):'T&M')+(typeof qbOkChip==='function'?qbOkChip(wo):'')+'</div></div>';
     out += '<div class="field-group"><div class="field-label">Status</div><div class="field-value"><span class="badge" style="background:'+st.color+';font-size:11px;padding:2px 7px">'+String(wo.status).padStart(2,'0')+' '+st.name+'</span></div></div>';
     out += '<div class="field-group"><div class="field-label">PO #</div><div class="field-value">'+(wo.po_number||'---')+'</div></div>';
     if (wo.created_at) out += '<div class="field-group"><div class="field-label">Created</div><div class="field-value">'+fmtDate(wo.created_at)+'</div></div>';
@@ -1090,7 +1088,7 @@ function renderWODetail(wo) {
     out += '<div style="border:1px solid var(--border);border-radius:var(--radius);margin-bottom:8px;overflow:hidden">';
     out += '<div style="display:flex;align-items:center;padding:12px 14px;background:var(--surface);cursor:pointer" onclick="toggleMobileTile(\'mobile-hours-body\')">';
     out += '<span style="font-size:14px;font-weight:700;flex:1">⏱ Hours</span>';
-    out += '<span style="font-size:13px;color:var(--text-muted);margin-right:10px">'+activeH.length+' · '+hoursTotal.toFixed(1)+'h · $'+hoursVal.toFixed(2)+'</span>';
+    out += '<span style="font-size:13px;color:var(--text-muted);margin-right:10px">'+activeH.length+' · '+hoursTotal.toFixed(1)+'h<span class="q-money"> · $'+hoursVal.toFixed(2)+'</span></span>';
     if (!isLocked) out += '<button onclick="event.stopPropagation();openHoursEntry()" style="font-size:13px;padding:8px 16px;min-height:44px;border:none;border-radius:var(--radius-sm);background:var(--header-bg);color:#fff;font-weight:600">+ Add</button>';
     out += '<span style="margin-left:8px;color:var(--text-muted)">›</span>';
     out += '</div>';
@@ -1102,7 +1100,7 @@ function renderWODetail(wo) {
         var ht = e.hours_types; var rate = parseFloat(AppState.settings[ht&&ht.internal_rate_key]||0);
         var val = parseFloat(e.hours||0)*rate;
         out += '<div style="padding:8px 14px;border-bottom:0.5px solid var(--border);font-size:13px">';
-        out += '<div style="display:flex;justify-content:space-between"><span><strong>'+fmtDate(e.entry_date)+'</strong> · '+escHtml(techName)+' · '+escHtml(typeName)+'</span><span style="font-weight:600">$'+val.toFixed(2)+'</span></div>';
+        out += '<div style="display:flex;justify-content:space-between"><span><strong>'+fmtDate(e.entry_date)+'</strong> · '+escHtml(techName)+' · '+escHtml(typeName)+'</span><span class="q-money" style="font-weight:600">$'+val.toFixed(2)+'</span></div>';
         out += '<div style="color:var(--text-muted);font-size:12px">'+parseFloat(e.hours||0).toFixed(1)+' hrs'+( e.descriptor?' · '+escHtml(e.descriptor):'')+'</div>';
         out += '</div>';
       });
@@ -1116,7 +1114,7 @@ function renderWODetail(wo) {
     out += '<div style="border:1px solid var(--border);border-radius:var(--radius);margin-bottom:8px;overflow:hidden">';
     out += '<div style="display:flex;align-items:center;padding:12px 14px;background:var(--surface);cursor:pointer" onclick="toggleMobileTile(\'mobile-parts-body\')">';
     out += '<span style="font-size:14px;font-weight:700;flex:1">🔧 Parts &amp; Services</span>';
-    out += '<span style="font-size:13px;color:var(--text-muted);margin-right:10px">'+activeL.length+' · $'+partsTotal.toFixed(2)+'</span>';
+    out += '<span style="font-size:13px;color:var(--text-muted);margin-right:10px">'+activeL.length+'<span class="q-money"> · $'+partsTotal.toFixed(2)+'</span></span>';
     if (!isLocked) out += '<button onclick="event.stopPropagation();openPartsEntry()" style="font-size:13px;padding:8px 16px;min-height:44px;border:none;border-radius:var(--radius-sm);background:var(--header-bg);color:#fff;font-weight:600">+ Add</button>';
     out += '<span style="margin-left:8px;color:var(--text-muted)">›</span>';
     out += '</div>';
@@ -1124,7 +1122,7 @@ function renderWODetail(wo) {
     if (activeL.length) {
       activeL.forEach(function(e){
         out += '<div style="padding:8px 14px;border-bottom:0.5px solid var(--border);font-size:13px">';
-        out += '<div style="display:flex;justify-content:space-between"><span>'+escHtml(e.description||e.descriptor||'')+'</span><span style="font-weight:600">$'+parseFloat(e.sell_total||0).toFixed(2)+'</span></div>';
+        out += '<div style="display:flex;justify-content:space-between"><span>'+escHtml(e.description||e.descriptor||'')+'</span><span class="q-money" style="font-weight:600">$'+parseFloat(e.sell_total||0).toFixed(2)+'</span></div>';
         out += '<div style="color:var(--text-muted);font-size:12px">'+fmtDate(e.transaction_date)+' · qty '+parseFloat(e.qty||1).toFixed(0)+'</div>';
         out += '</div>';
       });
@@ -1135,7 +1133,7 @@ function renderWODetail(wo) {
     out += '</div></div>';
 
     // Totals
-    out += '<div style="background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:10px 14px;margin-bottom:8px">';
+    out += '<div class="q-money" style="background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:10px 14px;margin-bottom:8px">';
     out += '<div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:4px"><span>Hours</span><span>$'+hoursVal.toFixed(2)+'</span></div>';
     out += '<div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:4px"><span>Parts</span><span>$'+partsTotal.toFixed(2)+'</span></div>';
     if (creditsTotal>0) out += '<div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:4px"><span>Credits</span><span>-$'+creditsTotal.toFixed(2)+'</span></div>';
@@ -1394,7 +1392,7 @@ function renderWODetailDesktop(wo, activeH, activeL, activeQ, hoursVal, partsTot
   out += '<div class="dt-section" id="dt-hours-section">';
   out += '<div class="dt-section-hdr">';
   out += '<span class="dt-section-title">Hours</span>';
-  out += '<span class="dt-section-meta">'+activeH.length+' entr'+(activeH.length===1?'y':'ies')+' &middot; '+activeH.reduce(function(s,e){return s+parseFloat(e.hours||0);},0).toFixed(1)+' hrs &middot; $'+hoursVal.toFixed(2)+'</span>';
+  out += '<span class="dt-section-meta">'+activeH.length+' entr'+(activeH.length===1?'y':'ies')+' &middot; '+activeH.reduce(function(s,e){return s+parseFloat(e.hours||0);},0).toFixed(1)+' hrs<span class="q-money"> &middot; $'+hoursVal.toFixed(2)+'</span></span>';
   if (!isLocked) out += '<button class="dt-add-btn" onclick="dtAddHoursRow()">+ Add</button>';
   out += '</div>';
   out += '<div class="dt-col-hdr dt-hours-grid"><span>Date</span><span>Tech</span><span>Type</span><span>Hours</span><span>Billable</span><span>Notes</span><span style="text-align:right">Amount</span><span></span></div>';
@@ -1409,7 +1407,7 @@ function renderWODetailDesktop(wo, activeH, activeL, activeQ, hoursVal, partsTot
   out += '<div class="dt-section" id="dt-parts-section">';
   out += '<div class="dt-section-hdr">';
   out += '<span class="dt-section-title">Parts &amp; services</span>';
-  out += '<span class="dt-section-meta">'+activeL.length+' entr'+(activeL.length===1?'y':'ies')+' &middot; $'+partsTotal.toFixed(2)+' sell</span>';
+  out += '<span class="dt-section-meta">'+activeL.length+' entr'+(activeL.length===1?'y':'ies')+'<span class="q-money"> &middot; $'+partsTotal.toFixed(2)+' sell</span></span>';
   if (!isLocked) out += '<button class="dt-add-btn" onclick="dtAddPartsRow()">+ Add</button>';
   out += '</div>';
   /* MOVED TO app-desktop-parts.js (dtPartsHeaderHtml) — v5.25.1 — 2026-11-28
@@ -1427,7 +1425,7 @@ function renderWODetailDesktop(wo, activeH, activeL, activeQ, hoursVal, partsTot
   if (wo.form_mode === 'quoted' && typeof qbPanelHtml === 'function') out += qbPanelHtml(wo, AppState.hoursEntries, AppState.lineItems, isAdmin, isLocked);
 
   // TOTALS + ACTIONS
-  out += '<div class="dt-totals-bar">';
+  out += '<div class="dt-totals-bar q-money">';
   out += '<span class="dt-total-item">Hours <strong>$'+hoursVal.toFixed(2)+'</strong></span>';
   out += '<span class="dt-total-item">Parts <strong>$'+partsTotal.toFixed(2)+'</strong></span>';
   if (creditsTotal>0) out += '<span class="dt-total-item">Credits <strong>-$'+creditsTotal.toFixed(2)+'</strong></span>';
@@ -1467,7 +1465,7 @@ function dtHoursReadRow(e) {
     + '<span class="dt-cell">'+parseFloat(e.hours||0).toFixed(1)+' hrs</span>'
     + '<span class="dt-cell dt-muted">'+(e.billable?'Yes':'No')+'</span>'
     + '<span class="dt-cell dt-muted dt-ellipsis">'+escHtml(e.descriptor||'')+'</span>'
-    + '<span class="dt-cell dt-right">$'+val.toFixed(2)+'</span>'
+    + '<span class="dt-cell dt-right q-money">$'+val.toFixed(2)+'</span>'
     + (locked?'<span></span>':'<button class="dt-del-btn" onclick="event.stopPropagation();dtSoftDelete(\'hours_entries\',\''+e.id+'\')">×</button>')
     + '</div>';
 }
@@ -1924,7 +1922,7 @@ function dtHoursDeletedRow(e) {
     + '<span class="dt-cell" style="'+s+'">'+parseFloat(e.hours||0).toFixed(1)+' hrs</span>'
     + '<span class="dt-cell dt-muted" style="'+s+'">'+(e.billable?'Yes':'No')+'</span>'
     + '<span class="dt-cell dt-muted dt-ellipsis" style="'+s+'">'+escHtml(e.descriptor||'')+'</span>'
-    + '<span class="dt-cell dt-right" style="'+s+'">$'+val.toFixed(2)+'</span>'
+    + '<span class="dt-cell dt-right q-money" style="'+s+'">$'+val.toFixed(2)+'</span>'
     + '<button class="dt-del-btn" style="color:var(--header-bg);font-weight:700" onclick="event.stopPropagation();dtUndoDelete(\'hours_entries\',\''+e.id+'\')" title="Undo delete">&#8634;</button>'
     + '</div>';
 }
@@ -1961,10 +1959,10 @@ function dtRefreshSectionMeta(type) {
   var hoursTotal = activeH.reduce(function(s,e){return s+parseFloat(e.hours||0);},0);
   if (type==='hours') {
     var hdr = document.querySelector('#dt-hours-section .dt-section-meta');
-    if (hdr) hdr.innerHTML = activeH.length+' entr'+(activeH.length===1?'y':'ies')+' &middot; '+hoursTotal.toFixed(1)+' hrs &middot; $'+hoursVal.toFixed(2);
+    if (hdr) hdr.innerHTML = activeH.length+' entr'+(activeH.length===1?'y':'ies')+' &middot; '+hoursTotal.toFixed(1)+' hrs<span class="q-money"> &middot; $'+hoursVal.toFixed(2)+'</span>';
   } else {
     var phdr = document.querySelector('#dt-parts-section .dt-section-meta');
-    if (phdr) phdr.innerHTML = activeL.length+' entr'+(activeL.length===1?'y':'ies')+' &middot; $'+partsTotal.toFixed(2)+' sell';
+    if (phdr) phdr.innerHTML = activeL.length+' entr'+(activeL.length===1?'y':'ies')+'<span class="q-money"> &middot; $'+partsTotal.toFixed(2)+' sell</span>';
   }
   // Update totals bar
   var projected = woPipelineAmount(wo, AppState.hoursEntries, AppState.lineItems, AppState.quotedLines); /* v5.25.2: was 0 for quoted */
@@ -2405,7 +2403,7 @@ function renderDesktopGrid() {
     if(col==='wo_number'){av=parseInt((a.wo_number||'').replace(/\D/g,'')||0);bv=parseInt((b.wo_number||'').replace(/\D/g,'')||0);}
     else if(col==='customer'){av=(a.customers&&a.customers.name)||'';bv=(b.customers&&b.customers.name)||'';}
     else if(col==='status'){av=a.status;bv=b.status;}
-    else if(col==='projected'){av=AppState.projectedCache[a.id]||0;bv=AppState.projectedCache[b.id]||0;}
+    else if(col==='projected'){av=woShownAmount(a)||0;bv=woShownAmount(b)||0;}
     else{av=a[col]||'';bv=b[col]||'';}
     if(av<bv)return -1*dir; if(av>bv)return 1*dir; return 0;
   });
@@ -2415,7 +2413,7 @@ function renderDesktopGrid() {
     var st = getStatus(wo.status);
     var cust = getCustName(wo.customers)||'---';
     var selected = selHas(wo.id);
-    var proj = AppState.projectedCache[wo.id];
+    var proj = woShownAmount(wo); // v5.26.2
     var projStr = proj!=null ? '$'+proj.toFixed(2) : '---';
     var custObj2 = AppState.customers.find(function(c){ return c.id===wo.customer_id; });
     var showPOBadge = custObj2 && custObj2.po_required===true && !wo.po_number;
@@ -2469,6 +2467,7 @@ function updateBatchBar() {
 function batchChangeStatus() { AppState.batchStatusMode=true; openStatusSheet(); }
 
 function batchExport() {
+  if (exportDenied()) return; // v5.26.2
   var ids = selIds();
   if (!ids.length) { showToast('Select work orders to export'); return; }
   var wos = AppState.workOrders.filter(function(w){ return ids.indexOf(w.id)>=0; });
@@ -2476,6 +2475,7 @@ function batchExport() {
 }
 
 function exportAllFiltered() {
+  if (exportDenied()) return; // v5.26.2
   var titleQ = ((document.getElementById('dt-title-search')&&document.getElementById('dt-title-search').value)||'').toLowerCase();
   var custQ  = ((document.getElementById('dt-cust-search') &&document.getElementById('dt-cust-search').value) ||'').toLowerCase();
   var woQ    = ((document.getElementById('dt-wo-search')    &&document.getElementById('dt-wo-search').value)    ||'').toLowerCase();
@@ -2604,7 +2604,9 @@ function renderExportReviewGrid() {
       var poUnknownRow = custForRow && (custForRow.po_required===null || custForRow.po_required===undefined);
       var poMissingRow = custForRow && custForRow.po_required===true && !wo.po_number;
       // PO req not set on customer
-      if (poUnknownRow) {
+      if (poUnknownRow && !can('customers','edit')) { // v5.26.2
+        html += '<span style="font-size:11px;color:var(--text-muted)">PO requirement not set</span>';
+      } else if (poUnknownRow) {
         html += '<span style="font-size:11px;color:var(--text-muted);margin-right:4px">PO req?</span>';
         html += '<button style="font-size:11px;padding:3px 8px;border:1px solid var(--danger);border-radius:4px;background:#c0392b22;color:var(--danger);margin-right:4px" onclick="erSetPOReq(\''+wo.id+'\',\''+custForRow.id+'\',true)">PO Required</button>';
         html += '<button style="font-size:11px;padding:3px 8px;border:1px solid var(--success);border-radius:4px;background:#27ae6022;color:var(--success);margin-right:4px" onclick="erSetPOReq(\''+wo.id+'\',\''+custForRow.id+'\',false)">No PO</button>';
@@ -2724,6 +2726,7 @@ function returnToExportReview() {
 
 function erSetPOReq(woId, custId, required) {
   // Set PO requirement on customer, then re-evaluate that row
+  if (permDeny('customers')) return; // v5.26.2
   sb.patch('customers', custId, {po_required: required, modified_by: AppState.userEmail}).then(function(r) {
     if (!r.ok) { showToast('Error updating customer'); return; }
     var cust = AppState.customers.find(function(c){ return c.id===custId; });
@@ -4205,7 +4208,9 @@ function filterCustomerRows() {
       +'<td style="padding:6px 10px;font-weight:600">'+displayVal+(typeof clRowBadge==='function'?clRowBadge(c):'')+'</td>'
       +'<td style="padding:6px 10px;font-size:13px;color:var(--text-secondary)">'+escHtml(c.email||'---')+'</td>'
       +'<td style="padding:6px 10px;font-size:13px;color:var(--text-secondary)">'+escHtml(c.phone||'---')+'</td>'
-      +'<td style="padding:6px 10px"><button style="background:'+porBg+';color:'+porColor+';border:1px solid '+porColor+';border-radius:4px;padding:3px 9px;font-size:11px;font-weight:700;cursor:pointer" '+(can('customers','edit')?'':'disabled ')+'onclick="cyclePORequired(this.getAttribute(\'data-cid\'),this.getAttribute(\'data-por\'))" data-cid="'+c.id+'" data-por="'+por+'">'+porLabel+'</button></td>'
+      +'<td style="padding:6px 10px">'+(can('customers','edit') /* v5.26.2: plain text without edit; was a disabled button */
+        ? '<button style="background:'+porBg+';color:'+porColor+';border:1px solid '+porColor+';border-radius:4px;padding:3px 9px;font-size:11px;font-weight:700;cursor:pointer" onclick="cyclePORequired(this.getAttribute(\'data-cid\'),this.getAttribute(\'data-por\'))" data-cid="'+c.id+'" data-por="'+por+'">'+porLabel+'</button>'
+        : '<span style="font-size:11px;font-weight:700;color:'+porColor+'">'+porLabel+'</span>')+'</td>'
       +'<td style="padding:6px 8px;display:flex;gap:4px"><button '+(can('customers','edit')?'':'hidden ')+'style="font-size:11px;padding:3px 8px;border:1px solid var(--border);border-radius:3px;background:var(--bg);cursor:pointer" data-cid2="'+c.id+'" onclick="editCustomerRow(this.getAttribute(\'data-cid2\'))">✎ Edit</button>'
       +'<button style="font-size:11px;padding:3px 8px;border:1px solid var(--header-bg);border-radius:3px;background:none;color:var(--header-bg);cursor:pointer" data-ccid="'+c.id+'" onclick="openCustomerContactsSheet(this.getAttribute(\'data-ccid\'))">Contacts</button>'
       /* v5.09 was: Contacts button then '</td>' with nothing after it; the Limits button below is new */
@@ -6666,7 +6671,7 @@ function locRenderList() {
     }
     if (loc.is_primary) html += '<span class="loc-badge geocoded">Primary</span>';
     html += '</div></div>';
-    if (isPending) {
+    if (isPending && can('sites', 'edit')) { // v5.26.2
       html += '<button onclick="event.stopPropagation();locApproveLocation(\'' + lid + '\')" style="font-size:11px;padding:4px 10px;background:#3b6d11;color:#fff;border:none;border-radius:var(--radius);cursor:pointer;flex-shrink:0">Approve</button>';
     }
     html += '</div>';

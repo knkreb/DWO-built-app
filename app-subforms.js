@@ -2,6 +2,7 @@
 
 // HOURS ENTRY
 function openHoursList() {
+  quoteMoneyApply(); // v5.26.2
   populateTechDropdown('h-tech');
   populateHoursTypeDropdown('h-type');
   var defaultTech = getDefaultTechId();
@@ -15,6 +16,7 @@ function openHoursList() {
 }
 
 function renderHoursList() {
+  quoteMoneyApply(); // v5.26.2
   var active  = AppState.hoursEntries.filter(function(e){ return e.active!==false; });
   var deleted = AppState.hoursEntries.filter(function(e){ return e.active===false; });
   var totHours = active.reduce(function(s,e){ return s+parseFloat(e.hours||0); },0);
@@ -47,7 +49,7 @@ function renderHoursList() {
     out += '<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:10px">';
     out += '<div><div style="font-size:11px;color:var(--text-muted)">Type</div><div style="font-size:13px">'+escHtml(typeName)+'</div></div>';
     out += '<div><div style="font-size:11px;color:var(--text-muted)">Billable</div><div style="font-size:13px">'+(e.billable?'Yes':'No')+'</div></div>';
-    out += '<div><div style="font-size:11px;color:var(--text-muted)">Amount</div><div style="font-size:13px;font-weight:600">$'+val.toFixed(2)+'</div></div>';
+    out += '<div><div class="q-money" style="font-size:11px;color:var(--text-muted)">Amount</div><div class="q-money" style="font-size:13px;font-weight:600">$'+val.toFixed(2)+'</div></div>';
     if (e.descriptor) out += '<div><div style="font-size:11px;color:var(--text-muted)">Notes</div><div style="font-size:13px">'+escHtml(e.descriptor)+'</div></div>';
     out += '</div>';
     if (isDel) {
@@ -164,6 +166,7 @@ function openPartsList() {
 }
 
 function renderPartsList() {
+  quoteMoneyApply(); // v5.26.2
   var active  = AppState.lineItems.filter(function(e){return e.active!==false;});
   var deleted = AppState.lineItems.filter(function(e){return e.active===false;});
   var bills   = active.filter(function(e){return e.transaction_type==='vendor_bill';}).length;
@@ -186,14 +189,14 @@ function renderPartsList() {
     var cardClickP = isDel ? '' : ' onclick="editLineItem(this.getAttribute(\'data-eid\'))" data-eid="'+e.id+'" style="cursor:pointer"';
     var out='<div class="entry-card '+borderClass(e.transaction_type)+(isDel?' deleted':'')+'"'+cardClickP+'>';
     if(isDel) out+='<div class="deleted-label">Deleted by '+escHtml(e.deleted_by||'?')+'</div>';
-    out+='<div class="entry-card-header"><div class="entry-date">'+fmtDate(e.transaction_date)+' <span style="font-size:11px;font-weight:700">'+typeLabel(e.transaction_type)+'</span>'+ageTag+'</div><div class="entry-amount">$'+parseFloat(e.sell_total||0).toFixed(2)+'</div></div>';
+    out+='<div class="entry-card-header"><div class="entry-date">'+fmtDate(e.transaction_date)+' <span style="font-size:11px;font-weight:700">'+typeLabel(e.transaction_type)+'</span>'+ageTag+'</div><div class="entry-amount q-money">$'+parseFloat(e.sell_total||0).toFixed(2)+'</div></div>';
     out+='<div class="entry-card-body">';
     out+='<div><div class="entry-label">Vendor</div><div class="entry-detail">'+escHtml(vName)+'</div></div>';
     out+='<div><div class="entry-label">Invoice #</div><div class="entry-detail">'+escHtml(e.invoice_number||'---')+'</div></div>';
     out+='<div><div class="entry-label">Item</div><div class="entry-detail">'+escHtml(qName)+'</div></div>';
     out+='<div><div class="entry-label">Description</div><div class="entry-detail">'+escHtml(e.description)+'</div></div>';
     out+='<div><div class="entry-label">Qty</div><div class="entry-detail">'+e.qty+'</div></div>';
-    out+='<div><div class="entry-label">Cost/Sell</div><div class="entry-detail">$'+parseFloat(e.cost||0).toFixed(2)+' / $'+parseFloat(e.sell_total||0).toFixed(2)+'</div></div>';
+    out+='<div class="q-money"><div class="entry-label">Cost/Sell</div><div class="entry-detail">$'+parseFloat(e.cost||0).toFixed(2)+' / $'+parseFloat(e.sell_total||0).toFixed(2)+'</div></div>';
     out+='</div><div class="entry-card-footer"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:55%">'+escHtml(e.descriptor||'')+'</span>';
     if(isDel) out+='<button class="action-btn restore" onclick="event.stopPropagation();restoreEntry(\'line_items\',\''+e.id+'\')" >Restore</button>';
     else out+='<span style="font-size:11px;color:var(--text-muted)">tap to edit</span>';
@@ -321,6 +324,7 @@ function populateQBOItemDropdown(elId){ var el=document.getElementById(elId);if(
 
 // QUOTED INVOICE
 function openQuotedList(){
+  quoteMoneyApply(); // v5.26.2
   document.getElementById('q-description').value='';
   document.getElementById('q-amount').value='';
   document.getElementById('q-po').value='';
@@ -341,7 +345,7 @@ function renderQuotedList(){
     var isDel=e.active===false;
     var out='<div class="entry-card entry-type-border-green'+(isDel?' deleted':'')+'">';
     if(isDel) out+='<div class="deleted-label">Deleted by '+escHtml(e.deleted_by||'?')+'</div>';
-    out+='<div class="entry-card-header"><div class="entry-date">Quoted Line</div><div class="entry-amount">$'+parseFloat(e.amount||0).toFixed(2)+'</div></div>';
+    out+='<div class="entry-card-header"><div class="entry-date">Quoted Line</div><div class="entry-amount q-money">$'+parseFloat(e.amount||0).toFixed(2)+'</div></div>';
     out+='<div class="entry-card-body single-col"><div><div class="entry-label">Description</div><div class="entry-detail">'+escHtml(e.description)+'</div></div>';
     if(e.po_number) out+='<div><div class="entry-label">PO</div><div class="entry-detail">'+escHtml(e.po_number)+'</div></div>';
     out+='</div><div class="entry-card-footer"><span></span><div style="display:flex;gap:8px">';

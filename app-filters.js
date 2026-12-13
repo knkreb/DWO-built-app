@@ -101,14 +101,14 @@ function renderAgingBar() {
     var b30={wos:[],total:0}, b60={wos:[],total:0}, b90={wos:[],total:0}, b90p={wos:[],total:0};
     openWOs.forEach(function(wo) {
       var days = Math.floor((now - new Date(wo.created_at)) / 86400000);
-      var proj = AppState.projectedCache[wo.id] || 0;
+      var proj = woShownAmount(wo) || 0; // v5.26.2
       if(days<=30){b30.wos.push(wo);b30.total+=proj;}
       else if(days<=60){b60.wos.push(wo);b60.total+=proj;}
       else if(days<=90){b90.wos.push(wo);b90.total+=proj;}
       else{b90p.wos.push(wo);b90p.total+=proj;}
     });
     var readyWOs = AppState.workOrders.filter(function(w){ return w.active!==false && statusCat(w.status)==='completed'; });
-    var readyTotal = readyWOs.reduce(function(s,w){ return s+(AppState.projectedCache[w.id]||0); },0);
+    var readyTotal = readyWOs.reduce(function(s,w){ return s+(woShownAmount(w)||0); },0);
     function fmt(n){ return '$'+n.toFixed(0).replace(/\B(?=(\d{3})+(?!\d))/g,','); }
     function bucket(label, color, b, key) {
       return '<div class="age-bucket" onclick="onAgeBucketClick(\''+key+'\')" style="border-top:3px solid '+color+'">'
@@ -118,12 +118,12 @@ function renderAgingBar() {
         + '</div>';
     }
     var flaggedWOs = AppState.workOrders.filter(function(w){ return w.active!==false && isLiveStatus(w.status) && (w.flag_needs_paperwork||w.flag_needs_parts||w.flag_needs_review||w.flag_needs_po); });
-    var flaggedTotal = flaggedWOs.reduce(function(s,w){ return s+(AppState.projectedCache[w.id]||0); },0);
+    var flaggedTotal = flaggedWOs.reduce(function(s,w){ return s+(woShownAmount(w)||0); },0);
     var allLiveWOs = AppState.workOrders.filter(function(w){ 
       var cat = statusCat(w.status);
       return w.active!==false && (cat==='draft' || cat==='active'); 
     });
-    var allLiveTotal = allLiveWOs.reduce(function(s,w){ return s+(AppState.projectedCache[w.id]||0); },0);    var html = '<div class="aging-bar-inner">'
+    var allLiveTotal = allLiveWOs.reduce(function(s,w){ return s+(woShownAmount(w)||0); },0);    var html = '<div class="aging-bar-inner">'
       + '<div class="age-bucket" onclick="clearAgeBucketFilter()" style="border-top:3px solid var(--header-bg);background:var(--surface)">'
       + '<div class="age-bucket-label" style="color:var(--header-bg);font-weight:700">Total</div>'
       + '<div class="age-bucket-count">'+allLiveWOs.length+' WO'+(allLiveWOs.length!==1?'s':'')+'</div>'
@@ -189,7 +189,7 @@ function renderDesktopGridFiltered(ids) {
     var st = getStatus(wo.status);
     var cust = getCustName(wo.customers)||'---';
     var selected = selHas(wo.id);
-    var proj = AppState.projectedCache[wo.id];
+    var proj = woShownAmount(wo); // v5.26.2
     var projStr = proj!=null ? '$'+proj.toFixed(2) : '---';
     var days = Math.floor((now - new Date(wo.created_at)) / 86400000);
     var ageColor = days>90?'#7b0000':days>60?'var(--danger)':days>30?'#e67e22':'var(--text-muted)';

@@ -122,7 +122,7 @@ function initPermissionsTab() {
 function permHtml() {
   if (PermState.error) return '<div class="perm-banner">' + escHtml(PermState.error) + '</div>';
   var maps = permMaps();
-  var h = '<div class="perm-banner">Permissions are recorded here but not enforced until v5.26. Nothing below changes what anyone can do yet.</div>';
+  var h = '<div class="perm-banner">Permissions are enforced. A user may need to sign in again to see a change.</div>';
 
   // Section A: Templates
   h += '<div class="perm-h">Templates</div>';

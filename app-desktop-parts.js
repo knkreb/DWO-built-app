@@ -54,9 +54,9 @@ function dtPartsReadRow(e) {
     + '<span class="dt-cell dt-muted dt-ellipsis">'+escHtml(e.invoice_number||'')+'</span>'
     + '<span class="dt-cell dt-ellipsis">'+escHtml(e.description||'')+'</span>'
     + '<span class="dt-cell">'+parseFloat(e.qty||1).toFixed(0)+'</span>'
-    + '<span class="dt-cell dt-right">$'+parseFloat(e.cost||0).toFixed(2)+'</span>'
-    + '<span class="dt-cell dt-right dt-muted">'+Math.round(parseFloat(e.margin||0)*100)+'%</span>'
-    + '<span class="dt-cell dt-right">$'+parseFloat(e.sell_total||0).toFixed(2)+'</span>'
+    + '<span class="dt-cell dt-right q-money">$'+parseFloat(e.cost||0).toFixed(2)+'</span>'
+    + '<span class="dt-cell dt-right dt-muted q-money">'+Math.round(parseFloat(e.margin||0)*100)+'%</span>'
+    + '<span class="dt-cell dt-right q-money">$'+parseFloat(e.sell_total||0).toFixed(2)+'</span>'
     + '<span class="dt-cell dt-muted">'+(e.billable===false?'No':'Yes')+'</span>'
     + (locked?'<span></span>':'<button class="dt-del-btn" onclick="event.stopPropagation();dtSoftDelete(\'line_items\',\''+e.id+'\')">×</button>')
     + '</div>';
@@ -73,9 +73,9 @@ function dtPartsDeletedRow(e) {
     + '<span class="dt-cell dt-muted dt-ellipsis" style="'+s+'">'+escHtml(e.invoice_number||'')+'</span>'
     + '<span class="dt-cell dt-ellipsis" style="'+s+'">'+escHtml(e.description||'')+'</span>'
     + '<span class="dt-cell" style="'+s+'">'+parseFloat(e.qty||1).toFixed(0)+'</span>'
-    + '<span class="dt-cell dt-right" style="'+s+'">$'+parseFloat(e.cost||0).toFixed(2)+'</span>'
-    + '<span class="dt-cell dt-right dt-muted" style="'+s+'">'+Math.round(parseFloat(e.margin||0)*100)+'%</span>'
-    + '<span class="dt-cell dt-right" style="'+s+'">$'+parseFloat(e.sell_total||0).toFixed(2)+'</span>'
+    + '<span class="dt-cell dt-right q-money" style="'+s+'">$'+parseFloat(e.cost||0).toFixed(2)+'</span>'
+    + '<span class="dt-cell dt-right dt-muted q-money" style="'+s+'">'+Math.round(parseFloat(e.margin||0)*100)+'%</span>'
+    + '<span class="dt-cell dt-right q-money" style="'+s+'">$'+parseFloat(e.sell_total||0).toFixed(2)+'</span>'
     + '<span class="dt-cell dt-muted" style="'+s+'">'+(e.billable===false?'No':'Yes')+'</span>'
     + '<button class="dt-del-btn" style="color:var(--header-bg);font-weight:700" onclick="event.stopPropagation();dtUndoDelete(\'line_items\',\''+e.id+'\')" title="Undo delete">&#8634;</button>'
     + '</div>';
@@ -118,8 +118,8 @@ function dtPartsEditRow(e, isNew) {
     + '<input class="dt-input" type="text" name="description" spellcheck="true" autocorrect="on" autocapitalize="sentences" value="'+escHtml(defDesc)+'" placeholder="Description" tabindex="6">'
     + '<input class="dt-input" type="number" name="qty" value="'+defQty+'" min="1" step="1" tabindex="7" style="width:50px" oninput="dtPartsRecalc(this)">'
     + '<input class="dt-input dt-right" type="number" name="cost" value="'+(defCost||'')+'" min="0" step="0.01" placeholder="0.00" tabindex="8" oninput="dtPartsRecalc(this)">'
-    + '<input class="dt-input dt-right" type="number" name="margin" value="'+defMargin.toFixed(2)+'" min="0" max="1" step="0.01" tabindex="9" oninput="dtPartsRecalc(this)">'
-    + '<input class="dt-input dt-right" type="number" name="sell_total" value="'+(defSell||'')+'" min="0" step="0.01" placeholder="0.00" tabindex="10">'
+    + '<input class="dt-input dt-right q-money" type="number" name="margin" value="'+defMargin.toFixed(2)+'" min="0" max="1" step="0.01" tabindex="9" oninput="dtPartsRecalc(this)">'
+    + '<input class="dt-input dt-right q-money" type="number" name="sell_total" value="'+(defSell||'')+'" min="0" step="0.01" placeholder="0.00" tabindex="10">'
     + '<select class="dt-input" name="billable" tabindex="11"><option value="true"'+(defBill?' selected':'')+'>Yes</option><option value="false"'+(defBill?'':' selected')+'>No</option></select>'
     + '<button class="dt-del-btn" tabindex="-1" onclick="dtCancelEditRow(this)">×</button>'
     + '</div>';
