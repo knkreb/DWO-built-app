@@ -9,6 +9,15 @@
 - Commit message format: "v[X.XX]: [summary]". Add a line to CHANGELOG.md for every build.
 - Jadyn is male.
 
+## Guiding principles: the North Star (Kevin, 2026-12-16)
+
+The full, current list lives at the top of the DWO Build Process Doc (https://claude.ai/artifact/QhPJEgiD8Rsiz1EYVv6Rxd); Kevin adds principles there. Today:
+
+1. **Least friction in and out.** Getting information into and out of DWO takes as few taps and steps as possible.
+2. **Configurable.** The app bends to however the business handles information; prefer editable settings and tables over hard-coded lists.
+
+**Feature check before any build:** the spec's "What this touches" section states how many taps or steps the feature adds to getting information in or out, and whether the behavior is configurable or hard-coded. If a spec lacks that answer, say so and ask Kevin before building. A feature that adds steps needs a stated reason. QC checks the build against the answer.
+
 ## Start here (how chat and code stay in sync)
 
 Kevin designs and writes specs in a separate Claude chat. That chat cannot see this session and this session cannot see that chat. The repo is the only shared place, so:
