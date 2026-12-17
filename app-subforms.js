@@ -480,24 +480,26 @@ function runExport(wos) {
     var fD=function(d){if(!d)return'';var s=String(d).split('T')[0];var p=s.split('-');if(p.length===3){var dt=new Date(parseInt(p[0]),parseInt(p[1])-1,parseInt(p[2]));return(dt.getMonth()+1).toString().padStart(2,'0')+'/'+dt.getDate().toString().padStart(2,'0')+'/'+dt.getFullYear();}var dt2=new Date(d);return(dt2.getMonth()+1).toString().padStart(2,'0')+'/'+dt2.getDate().toString().padStart(2,'0')+'/'+dt2.getFullYear();};
     var decToHHMM=function(dec){var h=Math.floor(parseFloat(dec)||0);var m=Math.round(((parseFloat(dec)||0)%1)*60);return h+':'+(m<10?'0':'')+m;};
     var sfx={};wos.forEach(function(wo){sfx[wo.id]='-'+(wo.invoice_suffix_count||0).toString().padStart(2,'0');});
-    var s1=[['ID','Name','Team Member','Status','Customer Billed','Date','Form Mode','PO Number','Work Description','Exported By','Export Date','Billing #']];
-    wos.forEach(function(wo){s1.push([wo.id,woN(wo),teamMember,stLabel(wo),cN(wo),fD(wo.created_at),wo.form_mode==='quoted'?'Quoted':'Time Materials',wo.po_number||'','',AppState.userEmail,fD(now.toISOString()),sfx[wo.id]]);});
-    var s2=[['ID','Name','Team Member','Status','Customer Billed','Date','Service Tech','Hours Type','Hours','Billable','Work Order Descriptor','Job Class','Billing #']];
-    hours.forEach(function(e){var wo=wos.find(function(w){return w.id===e.work_order_id;});if(!wo)return;var ht=e.hours_types;s2.push([wo.id,woN(wo),teamMember,stLabel(wo),cN(wo),fD(e.entry_date),(e.technicians&&e.technicians.name)||'',(ht&&ht.zed_axis_name)||(ht&&ht.name)||'',decToHHMM(e.hours),e.billable?'Billable':'NotBillable',e.descriptor||'','',sfx[wo.id]]);});
-    var s3=[['ID','Name','Team Member','Status','Purchased Parts','Transaction Date','Supplier','Invoice','Part EDP','Part Description','Qty','Cost','Margin Level','Sell Each','Sell Total','Customer Charged','WO Number','Test WO','PO Number','Class Type','Descriptor','Billing #']];
+    // v5.26.3: invoice number for Zed Axis = work order number without the letter prefix + billing suffix, e.g. 26487-00
+    var docN=function(wo){return wo?woNum(wo)+sfx[wo.id]:'';};
+    var s1=[['ID','Name','Team Member','Status','Customer Billed','Date','Form Mode','PO Number','Work Description','Exported By','Export Date','Billing #','Document Number']];
+    wos.forEach(function(wo){s1.push([wo.id,woN(wo),teamMember,stLabel(wo),cN(wo),fD(wo.created_at),wo.form_mode==='quoted'?'Quoted':'Time Materials',wo.po_number||'','',AppState.userEmail,fD(now.toISOString()),sfx[wo.id],docN(wo)]);});
+    var s2=[['ID','Name','Team Member','Status','Customer Billed','Date','Service Tech','Hours Type','Hours','Billable','Work Order Descriptor','Job Class','Billing #','Document Number']];
+    hours.forEach(function(e){var wo=wos.find(function(w){return w.id===e.work_order_id;});if(!wo)return;var ht=e.hours_types;s2.push([wo.id,woN(wo),teamMember,stLabel(wo),cN(wo),fD(e.entry_date),(e.technicians&&e.technicians.name)||'',(ht&&ht.zed_axis_name)||(ht&&ht.name)||'',decToHHMM(e.hours),e.billable?'Billable':'NotBillable',e.descriptor||'','',sfx[wo.id],docN(wo)]);});
+    var s3=[['ID','Name','Team Member','Status','Purchased Parts','Transaction Date','Supplier','Invoice','Part EDP','Part Description','Qty','Cost','Margin Level','Sell Each','Sell Total','Customer Charged','WO Number','Test WO','PO Number','Class Type','Descriptor','Billing #','Document Number']];
     parts.filter(function(e){return e.transaction_type!=='vendor_credit';}).forEach(function(e){
       var wo=wos.find(function(w){return w.id===e.work_order_id;});
       var isTruck=e.transaction_type==='truck_stock';
       var qi=e.qbo_items;
       var edpName=e.transaction_type==='service'?'Services':((qi&&qi.zed_axis_name)||(qi&&qi.name)||'Parts');
-      s3.push([isTruck?'':(wo&&wo.id||''),isTruck?'':(wo?woN(wo):''),teamMember,isTruck?'':(wo?stLabel(wo):''),'Yes',fD(e.transaction_date),(e.vendors&&e.vendors.name)||'',e.invoice_number||'',edpName,e.description,e.qty,e.cost||0,e.margin,e.sell_each||0,e.sell_total||0,isTruck?'':cN(wo),isTruck?'':(wo?woNum(wo):''),'',wo&&wo.po_number||'','',e.descriptor||'',isTruck?'':(wo?sfx[wo.id]:'')]);
+      s3.push([isTruck?'':(wo&&wo.id||''),isTruck?'':(wo?woN(wo):''),teamMember,isTruck?'':(wo?stLabel(wo):''),'Yes',fD(e.transaction_date),(e.vendors&&e.vendors.name)||'',e.invoice_number||'',edpName,e.description,e.qty,e.cost||0,e.margin,e.sell_each||0,e.sell_total||0,isTruck?'':cN(wo),isTruck?'':(wo?woNum(wo):''),'',wo&&wo.po_number||'','',e.descriptor||'',isTruck?'':(wo?sfx[wo.id]:''),isTruck?'':docN(wo)]);
     });
-    var s4=[['ID','Name','Team Member','Status','Date','Customer Billed','Quoted Amount','PO Number','Work Description','Lead Time','Class_1','Billing #']];
-    quoted.forEach(function(e){var wo=wos.find(function(w){return w.id===e.work_order_id;});if(!wo)return;s4.push([wo.id,woN(wo),teamMember,stLabel(wo),fD(e.created_at),cN(wo),e.amount,e.po_number||wo.po_number||'',e.description,'','',sfx[wo.id]]);});
-    var s5=[['ID','Name','Team Member','Status','Billing #']];
+    var s4=[['ID','Name','Team Member','Status','Date','Customer Billed','Quoted Amount','PO Number','Work Description','Lead Time','Class_1','Billing #','Document Number']];
+    quoted.forEach(function(e){var wo=wos.find(function(w){return w.id===e.work_order_id;});if(!wo)return;s4.push([wo.id,woN(wo),teamMember,stLabel(wo),fD(e.created_at),cN(wo),e.amount,e.po_number||wo.po_number||'',e.description,'','',sfx[wo.id],docN(wo)]);});
+    var s5=[['ID','Name','Team Member','Status','Billing #','Document Number']];
     var creditWOs={};
     parts.filter(function(e){return e.transaction_type==='vendor_credit';}).forEach(function(e){creditWOs[e.work_order_id]=true;});
-    Object.keys(creditWOs).forEach(function(woId){var wo=wos.find(function(w){return w.id===woId;});if(!wo)return;s5.push([wo.id,woN(wo),teamMember,stLabel(wo),sfx[wo.id]]);});
+    Object.keys(creditWOs).forEach(function(woId){var wo=wos.find(function(w){return w.id===woId;});if(!wo)return;s5.push([wo.id,woN(wo),teamMember,stLabel(wo),sfx[wo.id],docN(wo)]);});
     var s6rows=[];
     hours.filter(function(e){return e.billable;}).forEach(function(e){
       var wo=wos.find(function(w){return w.id===e.work_order_id;}); if(!wo||!wo.customer_id)return;
@@ -505,15 +507,15 @@ function runExport(wos) {
       var _sellEach=parseFloat(e.internal_rate)||parseFloat(AppState.settings[ht&&ht.internal_rate_key]||0);
       var _sellTotal=parseFloat(e.line_total)||(parseFloat(e.hours||0)*_sellEach);
       var _desc=e.descriptor||(woNum(wo)+' - '+((e.technicians&&e.technicians.name)||''));
-      s6rows.push([woNum(wo),sfx[wo.id],cN(wo),wo.po_number||'',fD(e.entry_date),fD(wo.completed_at||wo.modified_at),'Labor',(ht&&ht.zed_axis_name)||(ht&&ht.name)||'',_desc,(e.technicians&&e.technicians.name)||'',parseFloat(e.hours)||0,_sellEach,_sellTotal]);
+      s6rows.push([woNum(wo),sfx[wo.id],cN(wo),wo.po_number||'',fD(e.entry_date),fD(wo.completed_at||wo.modified_at),'Labor',(ht&&ht.zed_axis_name)||(ht&&ht.name)||'',_desc,(e.technicians&&e.technicians.name)||'',parseFloat(e.hours)||0,_sellEach,_sellTotal,docN(wo)]);
     });
     parts.filter(function(e){return e.transaction_type!=='vendor_credit';}).forEach(function(e){
       var wo=wos.find(function(w){return w.id===e.work_order_id;}); if(!wo||!wo.customer_id)return;
       var qi=e.qbo_items;
-      s6rows.push([woNum(wo),sfx[wo.id],cN(wo),wo.po_number||'',fD(e.transaction_date),fD(wo.completed_at||wo.modified_at),'Material',(qi&&qi.name)||'Parts',e.description||'',(e.vendors&&e.vendors.name)||'',e.qty||0,e.sell_each||0,e.sell_total||0]);
+      s6rows.push([woNum(wo),sfx[wo.id],cN(wo),wo.po_number||'',fD(e.transaction_date),fD(wo.completed_at||wo.modified_at),'Material',(qi&&qi.name)||'Parts',e.description||'',(e.vendors&&e.vendors.name)||'',e.qty||0,e.sell_each||0,e.sell_total||0,docN(wo)]);
     });
     s6rows.sort(function(a,b){if(a[0]<b[0])return -1;if(a[0]>b[0])return 1;if(a[6]==='Labor'&&b[6]==='Material')return -1;if(a[6]==='Material'&&b[6]==='Labor')return 1;return 0;});
-    var s6=[['WO Number','Billing #','Customer','PO Number','Date','Completed Date','Type','Product / Service','Description','Tech / Vendor','Qty / Hrs','Sell Each','Sell Total']].concat(s6rows);
+    var s6=[['WO Number','Billing #','Customer','PO Number','Date','Completed Date','Type','Product / Service','Description','Tech / Vendor','Qty / Hrs','Sell Each','Sell Total','Document Number']].concat(s6rows);
     var doExport=function(){_buildXLSX(wos,woIds,now,s1,s2,s3,s4,s5,s6);};
     if(typeof XLSX==='undefined'){
       var script=document.createElement('script');

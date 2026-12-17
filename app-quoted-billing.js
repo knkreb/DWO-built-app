@@ -676,17 +676,18 @@ function qbExport(onlyIds) {
   });
   var woN = function(w){ return w.wo_number.replace(/^[A-Za-z]+/, '') + ':' + w.title; };
   var stLabel = function(w){ var st = getStatus(w.status); return String(st.num).padStart(2, '0') + '-' + st.name; };
-  var s1 = [['ID', 'Name', 'Team Member', 'Status', 'Customer Billed', 'Date', 'Form Mode', 'PO Number', 'Work Description', 'Exported By', 'Export Date', 'Billing #']];
-  var s4 = [['ID', 'Name', 'Team Member', 'Status', 'Date', 'Customer Billed', 'Quoted Amount', 'PO Number', 'Work Description', 'Lead Time', 'Class_1', 'Billing #']];
+  var s1 = [['ID', 'Name', 'Team Member', 'Status', 'Customer Billed', 'Date', 'Form Mode', 'PO Number', 'Work Description', 'Exported By', 'Export Date', 'Billing #','Document Number']];
+  var s4 = [['ID', 'Name', 'Team Member', 'Status', 'Date', 'Customer Billed', 'Quoted Amount', 'PO Number', 'Work Description', 'Lead Time', 'Class_1', 'Billing #','Document Number']];
   items.forEach(function(it) {
     var w = it.w, m = it.m, po = m.po_number || w.po_number || '';
-    s1.push([w.id, woN(w), teamMember, stLabel(w), qbCust(w), qbFmtD(w.created_at), 'Quoted', po, '', AppState.userEmail, qbFmtD(now.toISOString()), it.suffix]);
-    s4.push([w.id, woN(w), teamMember, stLabel(w), qbFmtD(now.toISOString()), qbCust(w), m.amount, po, m.description, '', '', it.suffix]);
+    var docN = w.wo_number.replace(/^[A-Za-z]+/, '') + it.suffix; // v5.26.3: invoice number for Zed Axis, e.g. 26487-00
+    s1.push([w.id, woN(w), teamMember, stLabel(w), qbCust(w), qbFmtD(w.created_at), 'Quoted', po, '', AppState.userEmail, qbFmtD(now.toISOString()), it.suffix, docN]);
+    s4.push([w.id, woN(w), teamMember, stLabel(w), qbFmtD(now.toISOString()), qbCust(w), m.amount, po, m.description, '', '', it.suffix, docN]);
   });
-  var s2 = [['ID', 'Name', 'Team Member', 'Status', 'Customer Billed', 'Date', 'Service Tech', 'Hours Type', 'Hours', 'Billable', 'Work Order Descriptor', 'Job Class', 'Billing #']];
-  var s3 = [['ID', 'Name', 'Team Member', 'Status', 'Purchased Parts', 'Transaction Date', 'Supplier', 'Invoice', 'Part EDP', 'Part Description', 'Qty', 'Cost', 'Margin Level', 'Sell Each', 'Sell Total', 'Customer Charged', 'WO Number', 'Test WO', 'PO Number', 'Class Type', 'Descriptor', 'Billing #']];
-  var s5 = [['ID', 'Name', 'Team Member', 'Status', 'Billing #']];
-  var s6 = [['WO Number', 'Billing #', 'Customer', 'PO Number', 'Date', 'Completed Date', 'Type', 'Product / Service', 'Description', 'Tech / Vendor', 'Qty / Hrs', 'Sell Each', 'Sell Total']];
+  var s2 = [['ID', 'Name', 'Team Member', 'Status', 'Customer Billed', 'Date', 'Service Tech', 'Hours Type', 'Hours', 'Billable', 'Work Order Descriptor', 'Job Class', 'Billing #','Document Number']];
+  var s3 = [['ID', 'Name', 'Team Member', 'Status', 'Purchased Parts', 'Transaction Date', 'Supplier', 'Invoice', 'Part EDP', 'Part Description', 'Qty', 'Cost', 'Margin Level', 'Sell Each', 'Sell Total', 'Customer Charged', 'WO Number', 'Test WO', 'PO Number', 'Class Type', 'Descriptor', 'Billing #','Document Number']];
+  var s5 = [['ID', 'Name', 'Team Member', 'Status', 'Billing #','Document Number']];
+  var s6 = [['WO Number', 'Billing #', 'Customer', 'PO Number', 'Date', 'Completed Date', 'Type', 'Product / Service', 'Description', 'Tech / Vendor', 'Qty / Hrs', 'Sell Each', 'Sell Total', 'Document Number']];
   var go = function() {
     var wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(s1), 'QBWO Form');

@@ -368,3 +368,10 @@ Spec: docs/specs/v5.26.2-cleanup.md. Rollback: redeploy v5.26.1 (commit 9782859)
 - Tested in a browser against made-up data, as admin and field tech, desktop and phone size, with and without a technician record; sign-out normal, failed server call, offline, expired session.
 - Not tested: real logins on production, Kevin's and Jadyn's phones.
 - heavier user checks skipped: build does not touch users, permissions or modules
+
+## v5.26.3 — Zed Axis export: Document Number column (app only, no database changes)
+Spec: docs/specs/v5.26.3-export-document-number.md (quick fix, approved by Kevin in chat). Rollback: redeploy v5.26.2 (commit 1c012ac).
+- Both Zed Axis exports (T&M and quoted milestones) add a last column, Document Number, on every tab that has Billing #: work order number without the letter prefix plus the billing suffix, e.g. 26487-00. Billing # and all existing columns are unchanged.
+- Tested by running both export functions in Node on made-up data and comparing every tab with v5.26.2 output; no real work orders exported.
+- Not tested: a live export, the Zed Axis import itself, Test User and Test Admin sign-ins.
+- heavier user checks skipped: build does not touch users, permissions or modules
