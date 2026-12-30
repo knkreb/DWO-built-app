@@ -204,7 +204,7 @@ function _buildReportHTML(wo, hours, parts, type, toAddrs) {
 
   var fD = function(d) {
     if (!d) return '';
-    var str = String(d).split('T')[0]; var p = str.split('-');
+    var str = tzDateOf(d); var p = str.split('-');
     if (p.length===3) return (parseInt(p[1])).toString().padStart(2,'0')+'/'+(parseInt(p[2])).toString().padStart(2,'0')+'/'+p[0];
     return d;
   };

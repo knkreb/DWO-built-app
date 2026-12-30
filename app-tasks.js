@@ -11,9 +11,9 @@ var TasksState = {
 // ── Claim expiry ───────────────────────────────────────────────
 // Silently resets any claimed tasks from prior work days back to open.
 function tasksCheckExpiry(tasks) {
-  var today = new Date().toISOString().slice(0, 10);
+  var today = tzTodayStr();
   var expired = tasks.filter(function(t) {
-    return t.status === 'claimed' && t.claimed_at && t.claimed_at.slice(0, 10) < today;
+    return t.status === 'claimed' && t.claimed_at && tzDateOf(t.claimed_at) < today;
   });
   if (!expired.length) return;
   expired.forEach(function(t) {
@@ -215,7 +215,7 @@ function initMobileTasks() {
 // Replaces the version in app-morning-brief.js with a richer quick-add form.
 function mbAddTask() {
   if (document.querySelector('.task-quick-add-overlay')) return;
-  var today = new Date().toISOString().slice(0, 10);
+  var today = tzTodayStr();
   var tech  = AppState.userTechId || (AppState.technicians && AppState.technicians[0] && AppState.technicians[0].id);
   var isMobile = AppState.deviceMode !== 'desktop';
   var techOpts = '<option value="company">Everyone (company-wide)</option>';
@@ -361,11 +361,11 @@ function tasksRenderAdminPanel(el) {
       var auditParts = [];
       if (t.claimed_by) {
         var claimerA = findTechAny(t.claimed_by);
-        if (claimerA) auditParts.push('Claimed by ' + escHtml(claimerA.name.split(' ')[0]) + (t.claimed_at ? ' &middot; ' + t.claimed_at.slice(0,10) : ''));
+        if (claimerA) auditParts.push('Claimed by ' + escHtml(claimerA.name.split(' ')[0]) + (t.claimed_at ? ' &middot; ' + tzDateOf(t.claimed_at) : ''));
       }
       if (t.completed_by) {
         var completerA = findTechAny(t.completed_by);
-        if (completerA) auditParts.push('Completed by ' + escHtml(completerA.name.split(' ')[0]) + (t.completed_at ? ' &middot; ' + t.completed_at.slice(0,10) : ''));
+        if (completerA) auditParts.push('Completed by ' + escHtml(completerA.name.split(' ')[0]) + (t.completed_at ? ' &middot; ' + tzDateOf(t.completed_at) : ''));
       }
 
       list += '<div style="background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:12px 14px;margin-bottom:8px;display:flex;align-items:flex-start;gap:12px">';
@@ -415,7 +415,7 @@ function tasksOpenEdit(id) {
 }
 
 function tasksOpenTaskForm(task) {
-  var today   = new Date().toISOString().slice(0, 10);
+  var today   = tzTodayStr();
   var isEdit  = !!task;
   var taskType = (task && task.task_type) || 'date';
   var assigneeType = (task && task.assignee_type) || 'company';

@@ -62,7 +62,7 @@ function initMorningBrief() {
     sb.get('dispatch_assignments', '?tech_id=eq.' + tech + '&scheduled_date=eq.' + today + '&order=sort_order.asc&select=*,work_orders(wo_number,title,status,form_mode,customers(name,display_name))'),
     sb.get('tasks', '?task_type=eq.date&scheduled_date=eq.' + today + '&status=neq.completed&select=*,task_assignments(tech_id)'),
     sb.get('tasks', '?task_type=eq.location&status=neq.completed&select=*,task_assignments(tech_id),locations(name)'),
-    sb.get('location_event', '?tid=eq.' + (AppState.traccarId || 'KM') + '&timestamp=gte.' + today + 'T04:00:00Z&timestamp=lte.' + today + 'T23:59:59Z&order=timestamp.asc&limit=1&select=timestamp,lat,lng'),
+    sb.get('location_event', '?tid=eq.' + (AppState.traccarId || 'KM') + '&timestamp=gte.' + tzDayStartUTC(today) + '&timestamp=lt.' + tzNextDayStartUTC(today) + '&order=timestamp.asc&limit=1&select=timestamp,lat,lng'),
     ownTech ? sb.get('day_review', '?tech_id=eq.' + ownTech + '&review_date=eq.' + today + '&select=*&limit=1') : Promise.resolve({ ok: false, data: [] }),
     // v5.21 — missing clock-outs, same query as the desktop Daily Dashboard (line ~243). A technician sees only
     // their own days; an admin sees every technician's.

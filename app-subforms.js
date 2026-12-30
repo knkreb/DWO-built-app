@@ -477,7 +477,7 @@ function runExport(wos) {
     var stLabel=function(wo){var st=getStatus(wo.status);return String(st.num).padStart(2,'0')+'-'+st.name;};
     var cN2=function(wo){var f=AppState.customers.find(function(c){return c.id===wo.customer_id;});return(wo.customers&&wo.customers.name)||(f&&f.name)||'';};
     var cN=function(wo){var f=AppState.customers.find(function(c){return c.id===wo.customer_id;});return(wo.customers&&wo.customers.name)||(f&&f.name)||'';};
-    var fD=function(d){if(!d)return'';var s=String(d).split('T')[0];var p=s.split('-');if(p.length===3){var dt=new Date(parseInt(p[0]),parseInt(p[1])-1,parseInt(p[2]));return(dt.getMonth()+1).toString().padStart(2,'0')+'/'+dt.getDate().toString().padStart(2,'0')+'/'+dt.getFullYear();}var dt2=new Date(d);return(dt2.getMonth()+1).toString().padStart(2,'0')+'/'+dt2.getDate().toString().padStart(2,'0')+'/'+dt2.getFullYear();};
+    var fD=function(d){if(!d)return'';var s=tzDateOf(d);var p=s.split('-');if(p.length===3){var dt=new Date(parseInt(p[0]),parseInt(p[1])-1,parseInt(p[2]));return(dt.getMonth()+1).toString().padStart(2,'0')+'/'+dt.getDate().toString().padStart(2,'0')+'/'+dt.getFullYear();}var dt2=new Date(d);return(dt2.getMonth()+1).toString().padStart(2,'0')+'/'+dt2.getDate().toString().padStart(2,'0')+'/'+dt2.getFullYear();};
     var decToHHMM=function(dec){var h=Math.floor(parseFloat(dec)||0);var m=Math.round(((parseFloat(dec)||0)%1)*60);return h+':'+(m<10?'0':'')+m;};
     var sfx={};wos.forEach(function(wo){sfx[wo.id]='-'+(wo.invoice_suffix_count||0).toString().padStart(2,'0');});
     // v5.26.3: invoice number for Zed Axis = work order number without the letter prefix + billing suffix, e.g. 26487-00
@@ -537,7 +537,7 @@ function _buildXLSX(wos,woIds,now,s1,s2,s3,s4,s5,s6){
   XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([['QBWO Form-Approval Information']]),'QBWO Form-Approval Information');
   XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([['QBWO Form-Site Check-In Check']]),'QBWO Form-Site Check-In Check');
   XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([['QBWO Form-Admin Hour Entry']]),'QBWO Form-Admin Hour Entry');
-  var filename='ZedAxis_Export_'+now.toISOString().slice(0,10)+'_'+wos.length+'WOs.xlsx';
+  var filename='ZedAxis_Export_'+tzTodayStr()+'_'+wos.length+'WOs.xlsx';
   XLSX.writeFile(wb,filename);
   sb.post('export_history',{exported_by:AppState.userEmail,wo_count:wos.length,wo_ids:woIds,filename:filename});
   var updates=wos.map(function(wo){

@@ -614,7 +614,7 @@ function mdrSaveAllocations(idx) {
   if (!patches.length && !posts.length && !removed.length) { mdrCloseTagSheet(); return; }
 
   var tech = AppState.userTechId || MDRState.tech || (AppState.technicians && AppState.technicians[0] && AppState.technicians[0].id);
-  var entryDate = MDRState.selectedDate || DRState.selectedDate || new Date().toISOString().slice(0,10);
+  var entryDate = MDRState.selectedDate || DRState.selectedDate || tzTodayStr();
   var locationId = stop.location ? stop.location.id : null;
   var descriptor = stop.location ? stop.location.name : 'GPS stop';
   var who = AppState.userEmail || 'field';

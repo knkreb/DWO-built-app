@@ -648,7 +648,7 @@ function qbQueueHtml() {
 // ---------- export (Zed Axis workbook: QBWO Form + Quoted Invoice Form, one invoice per milestone) ----------
 function qbFmtD(d) {
   if (!d) return '';
-  var s = String(d).split('T')[0], p = s.split('-');
+  var s = tzDateOf(d), p = s.split('-');
   if (p.length === 3) return p[1] + '/' + p[2] + '/' + p[0];
   var dt = new Date(d); return String(dt.getMonth() + 1).padStart(2, '0') + '/' + String(dt.getDate()).padStart(2, '0') + '/' + dt.getFullYear();
 }
@@ -699,7 +699,7 @@ function qbExport(onlyIds) {
     XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([['QBWO Form-Approval Information']]), 'QBWO Form-Approval Information');
     XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([['QBWO Form-Site Check-In Check']]), 'QBWO Form-Site Check-In Check');
     XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([['QBWO Form-Admin Hour Entry']]), 'QBWO Form-Admin Hour Entry');
-    var filename = 'ZedAxis_QuotedExport_' + now.toISOString().slice(0, 10) + '_' + items.length + 'Invoices.xlsx';
+    var filename = 'ZedAxis_QuotedExport_' + tzTodayStr() + '_' + items.length + 'Invoices.xlsx';
     XLSX.writeFile(wb, filename);
     sb.post('export_history', { exported_by: AppState.userEmail, wo_count: woIds.length, wo_ids: woIds, filename: filename });
     var ts = now.toISOString();

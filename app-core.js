@@ -1,6 +1,6 @@
 // SHORT TERM DWO — app-core.js (clean - no nested template literals)
 
-const APP_VERSION = '5.26.3';
+const APP_VERSION = '5.26.4';
 
 const SUPABASE_URL = 'https://yrupnxlxgubfsjmptgxm.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_is9jKWo4fgjmWc4yvLuiFA_sfghUrrH';
@@ -5361,9 +5361,11 @@ function renderSettings(containerId) {
     ['America/New_York','Eastern Time (ET)'],
     ['America/Chicago','Central Time (CT)'],
     ['America/Denver','Mountain Time (MT)'],
+    ['America/Phoenix','Arizona (no daylight saving)'],
     ['America/Los_Angeles','Pacific Time (PT)'],
     ['America/Anchorage','Alaska Time (AKT)'],
-    ['Pacific/Honolulu','Hawaii Time (HT)']
+    ['Pacific/Honolulu','Hawaii Time (HT)'],
+    ['America/Puerto_Rico','Puerto Rico (no daylight saving)']
   ];
   var currentTZ = AppState.settings.timezone || 'America/New_York';
   html += '<div class="settings-block"><div class="settings-block-header open" onclick="toggleSettingsBlock(this)"><span class="settings-block-title">Timezone</span><span class="settings-block-chevron">v</span></div><div class="settings-block-body open">';
@@ -5960,7 +5962,7 @@ function closeBarcode(){
 function onBarcodeDetected(value){ var el=document.getElementById(AppState.barcodeTargetField); if(el){el.value=value;el.dispatchEvent(new Event('input'));} closeBarcode(); showToast('Scanned: '+value); }
 
 // UTILITIES
-function fmtDate(d){ if(!d)return'---'; var s=String(d).split('T')[0]; var parts=s.split('-'); if(parts.length===3){ var dt=new Date(parseInt(parts[0]),parseInt(parts[1])-1,parseInt(parts[2])); return dt.toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'}); } return new Date(d).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'}); }
+function fmtDate(d){ if(!d)return'---'; var s=tzDateOf(d); var parts=s.split('-'); if(parts.length===3){ var dt=new Date(parseInt(parts[0]),parseInt(parts[1])-1,parseInt(parts[2])); return dt.toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'}); } return new Date(d).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'}); }
 function fmtDateWithTime(d){ if(!d)return'---'; return new Date(d).toLocaleString('en-US',{month:'short',day:'numeric',year:'numeric',hour:'numeric',minute:'2-digit'}); }
 function todayStr(){ var d=new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
 function escHtml(str){ if(!str)return''; return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }

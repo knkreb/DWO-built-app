@@ -375,3 +375,13 @@ Spec: docs/specs/v5.26.3-export-document-number.md (quick fix, approved by Kevin
 - Tested by running both export functions in Node on made-up data and comparing every tab with v5.26.2 output; no real work orders exported.
 - Not tested: a live export, the Zed Axis import itself, Test User and Test Admin sign-ins.
 - heavier user checks skipped: build does not touch users, permissions or modules
+
+## v5.26.4 — Eastern time fixes (app only, no database changes)
+Spec: docs/specs/v5.26.4-time-fixes.md, approved by Kevin 2026-12-30. Rollback: redeploy v5.26.3 (commit eb285a1).
+- New app-time.js: days start at real local midnight in the Settings time zone (was fixed at 04:00 UTC), for the Field Travel Log, reconcile screen and dashboard first ping.
+- "Today" in tasks, the travel log entry fallback and export file names uses the Settings time zone.
+- Displayed and exported dates (screens, Zed Axis, quoted export, reports, task history) use the local date of the saved timestamp. Date-only and midnight-UTC values are unchanged.
+- Settings time zone list adds Arizona and Puerto Rico. Deviation from spec: Hawaii was already in the list.
+- Tested: 24 checks of the time functions (summer, winter, both 2027 clock changes, year end, non-DST zones); app loaded headless at desktop and phone width with mocked data, no page errors, sample dates correct.
+- Not tested: signed-in screens, a live export, Test User and Test Admin sign-ins, a real phone.
+- heavier user checks skipped: build does not touch users, permissions or modules

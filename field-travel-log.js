@@ -43,18 +43,10 @@ function drGetTimezone() {
   return AppState.settings.timezone || 'America/New_York';
 }
 
-function drLocalMidnightUTC(dateStr) {
-  // Eastern day starts at 04:00 UTC (midnight Eastern Standard, covers EDT too)
-  // This ensures evening GPS pings don't fall into the next UTC date
-  return dateStr + 'T04:00:00.000Z';
-}
+// v5.26.4 — real local midnight (was fixed at 04:00 UTC, right in summer only)
+function drLocalMidnightUTC(dateStr) { return tzDayStartUTC(dateStr); }
 
-function drNextLocalMidnightUTC(dateStr) {
-  var parts = dateStr.split('-');
-  var y = parseInt(parts[0]), m = parseInt(parts[1])-1, d = parseInt(parts[2]);
-  var next = new Date(Date.UTC(y, m, d+1, 4, 0, 0, 0));
-  return next.toISOString();
-}
+function drNextLocalMidnightUTC(dateStr) { return tzNextDayStartUTC(dateStr); }
 
 // ── Entry point ──────────────────────────────────────────────
 function renderDailyReviewPanel() {
@@ -4479,7 +4471,7 @@ function mdrSaveAllocations(idx) {
 
   // Write hours_entries to Supabase
   var tech = AppState.userTechId || MDRState.tech || (AppState.technicians && AppState.technicians[0] && AppState.technicians[0].id);
-  var entryDate = MDRState.selectedDate || DRState.selectedDate || new Date().toISOString().slice(0,10);
+  var entryDate = MDRState.selectedDate || DRState.selectedDate || tzTodayStr();
   var locationId = stop.location ? stop.location.id : null;
   var descriptor = stop.location ? stop.location.name : 'GPS stop';
 
